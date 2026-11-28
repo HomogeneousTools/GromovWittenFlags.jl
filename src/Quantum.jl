@@ -1,15 +1,27 @@
 """
-    _classical_matrices(data, dim, chern_coordinates, weights)
+    _classical_matrices(data, dim, chern_coordinates, weights; classes=nothing)
 
-Return `(metric, chern_pairing)`, both full ambient symmetric matrices with
-Schubert-class indices on both axes. `dim`, `chern_coordinates`, and `weights`
-describe the validated target, rather than necessarily its ambient variety.
+Return `(metric, chern_pairing)` in the ordered Schubert classes requested by
+`classes`, which must contain distinct ambient Schubert-class indices;
+the default retains the full ambient indexing. Both matrix axes are indexed
+by positions in this list. `dim`,
+`chern_coordinates`, and `weights` describe the validated target, rather than
+necessarily its ambient variety.
 At each of two torus points, Schubert restrictions and the Euler density are
 computed once and reused for every entry. Codimension gates exclude classes
 that cannot contribute on the target. The returned matrices are symmetric.
 """
-function _classical_matrices(data::_GWData, dim::Int, c, weights)
-  active = findall(degree -> degree <= dim, data.codimensions)
+function _classical_matrices(data::_GWData, dim::Int, c, weights; classes=nothing)
+  class_indices =
+    classes === nothing ? collect(eachindex(data.representatives)) :
+    collect(Int, classes)
+  allunique(class_indices) ||
+    throw(ArgumentError("Schubert class indices must be distinct"))
+  active = filter(index -> data.codimensions[index] <= dim, class_indices)
+  positions = zeros(Int, length(data.representatives))
+  for (position, index) in enumerate(class_indices)
+    positions[index] = position
+  end
   metric_pairs = [
     (i, j) for i in eachindex(active) for j in i:length(active)
     if data.codimensions[active[i]] + data.codimensions[active[j]] == dim
@@ -25,11 +37,11 @@ function _classical_matrices(data::_GWData, dim::Int, c, weights)
   _checked_torus_evaluations(data, weights) do evaluations
     map(evaluations) do evaluation
       T = eltype(evaluation.point)
-      n = length(data.representatives)
+      n = length(class_indices)
       metric = zeros(T, n, n)
       chern = zeros(T, n, n)
       table = _restriction_table(evaluation, active)
-      for color in 1:n
+      for color in eachindex(data.representatives)
         density = inv(evaluation.vertex_euler[color])
         chern_value = sum(
           coefficient * _billey(evaluation, index, color)
@@ -40,7 +52,7 @@ function _classical_matrices(data::_GWData, dim::Int, c, weights)
           for (i, j) in pairs
             value = table[color, i] * table[color, j]
             iszero(value) && continue
-            a, b = active[i], active[j]
+            a, b = positions[active[i]], positions[active[j]]
             matrix[a, b] += multiplier * value
             a == b || (matrix[b, a] = matrix[a, b])
           end
@@ -247,14 +259,19 @@ copies in a cubic matrix-multiplication loop. `P` specializes the Novikov rank.
 """
 function _quantum_multiplication(::Val{P}, data::_GWData, dim::Int, c, weights,
   beta_list; algorithm=:trees, progress=nothing, pair_evaluator=nothing) where {P}
-  metric_full, classical_full = _classical_matrices(data, dim, c, weights)
-  indices = if weights === nothing
-    collect(eachindex(data.representatives))
+  # Higher-codimension restrictions vanish on the target. Omit their zero rows
+  # before integration and exact elimination, while retaining every fixed point.
+  active = findall(degree -> degree <= dim, data.codimensions)
+  metric_active, classical_active = _classical_matrices(data, dim, c, weights;
+    classes=active)
+  selected = if weights === nothing
+    collect(eachindex(active))
   else
-    _independent_indices(metric_full)
+    _independent_indices(metric_active)
   end
-  metric = metric_full[indices, indices]
-  classical = classical_full[indices, indices]
+  indices = active[selected]
+  metric = metric_active[selected, selected]
+  classical = classical_active[selected, selected]
   basis = [_owned_schubert(data, data.representatives[i]) for i in indices]
   factorization = lu(metric)
   n = length(indices)
