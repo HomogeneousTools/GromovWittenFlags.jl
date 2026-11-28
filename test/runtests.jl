@@ -32,6 +32,7 @@ const QQ = Rational{BigInt}
   include("index_twists.jl")
   include("branch_localization.jl")
   include("certified.jl")
+  include("classical_compression.jl")
   include("quantum.jl")
   include("paper_examples.jl")
   if get(ENV, "GWFLAGS_EXTENDED_TESTS", "false") == "true"
