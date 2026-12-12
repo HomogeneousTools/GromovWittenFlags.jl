@@ -220,8 +220,12 @@ accumulator retains logarithmically many blocks and changes no coefficients.
 
 The classical metric and first-Chern pairing share one restriction table and
 one target-weight expansion. Codimension gates skip entries known to vanish.
-Incremental rational row elimination selects the first independent ambient
-classes. For a symmetric metric these classes give a nonsingular principal
+For a zero locus, both matrix axes omit classes above its dimension, while
+the integral still sums over every ambient fixed point. The pivot columns
+of the transposed metric in Nemo's reduced row echelon form select the first
+independent restrictions in Schubert order. Translating these positions back
+to ambient indices preserves the basis used for positive-degree insertions.
+For a symmetric metric these classes give a nonsingular principal
 submatrix, representing the quotient by its radical.
 
 One exact LU factorization of this reduced metric is reused for the classical

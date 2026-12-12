@@ -76,15 +76,15 @@ end
 
 @testset "Exact rank and radical quotient" begin
   A = QQ[1 2 3; 2 4 6; 0 1 1]
-  @test GWF._exact_rank(A) == 2
   @test GWF._independent_indices(A) == [1, 3]
-  @test GWF._exact_rank(zeros(QQ, 0, 0)) == 0
-  @test GWF._exact_rank(zeros(QQ, 3, 2)) == 0
+  @test isempty(GWF._independent_indices(zeros(QQ, 0, 0)))
+  @test isempty(GWF._independent_indices(zeros(QQ, 3, 2)))
+  @test GWF._independent_indices(QQ[0 0; 1//3 0; 2 0; 0 1//5]) == [2, 4]
   @test A == QQ[1 2 3; 2 4 6; 0 1 1]
   @test GWF._independent_indices(QQ[0 0 1; 1 0 2; 0 1 3; 1 1 6]) == [1, 2, 3]
   @test GWF._independent_indices(QQ[0 0 1; 0 0 2; 1 2 0]) == [1, 3]
-  @test GWF._exact_rank(transpose(A)) == 2
-  @test GWF._exact_rank(@view A[1:2, :]) == 1
+  @test GWF._independent_indices(transpose(A)) == [1, 2]
+  @test GWF._independent_indices(@view A[1:2, :]) == [1]
   @test GWF._independent_indices(Rational{Int}[1 2; 2 4; 1 3]) == [1, 3]
-  @test GWF._exact_rank(zeros(QQ, 3, 0)) == 0
+  @test isempty(GWF._independent_indices(zeros(QQ, 3, 0)))
 end
