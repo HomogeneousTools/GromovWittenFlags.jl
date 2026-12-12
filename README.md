@@ -77,6 +77,25 @@ See the [manual](docs/src/index.md), [conventions](docs/src/conventions.md),
 The extraction history and preserved notices are in
 [PROVENANCE.md](PROVENANCE.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## Scalar local monodromy
+
+For a supplied scalar differential operator, `ramification_data` computes
+the local exponents and Jordan blocks at zero, the finite singularities and
+infinity. Write the operator in powers of the Euler derivative `D = t*d/dt`.
+Row `m+1` lists the rational coefficients of the polynomial multiplying
+`D^m`, starting with its constant term.
+
+```julia
+data = local_monodromy([[0, -1], [-1], [1]])  # D² - D - t at zero
+only(data.blocks).sizes                       # [2]
+```
+
+The operator must be regular singular with rational local exponents.
+Each matrix uses a local basis. The computation does not determine whether
+the supplied equation is minimal or annihilates a particular period.
+See the [API reference](docs/src/api.md) and
+[Coates, Galkin, Kasprzyk and Strangeway, §9](https://arxiv.org/abs/1406.4891).
+
 ## Development
 
 ```sh

@@ -17,3 +17,14 @@ certified_pair_invariants
 equivariant_flag_integral
 cyclic_quantum_algebra
 ```
+
+## Scalar differential operators
+
+```@docs
+LogMonodromyBlock
+LocalMonodromyData
+local_monodromy
+log_monodromy_matrix
+ramification_data
+ramification_defect
+```

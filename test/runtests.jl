@@ -35,6 +35,7 @@ const QQ = Rational{BigInt}
   include("certified.jl")
   include("classical_compression.jl")
   include("quantum.jl")
+  include("monodromy.jl")
   include("paper_examples.jl")
   if get(ENV, "GWFLAGS_EXTENDED_TESTS", "false") == "true"
     include("kuechle_c5_quantum.jl")
