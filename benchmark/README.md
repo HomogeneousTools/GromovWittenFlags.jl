@@ -76,3 +76,29 @@ The test suite verifies the known outputs for these geometries. Independent
 small subword and marked-orbit enumerations check the optimized kernels.
 The script is intentionally dependency-free beyond the package dependencies;
 for detailed profiling, wrap individual workloads in Julia's profiler.
+
+## Exact graph sums
+
+Run `julia --project=. benchmark/exact_sums.jl` to compare Julia's `sum`, a
+left-to-right running total and the streaming balanced accumulator. The script
+first collects the nonzero terms of the degree-three Küchle c5 invariant with
+two copies of the first codimension-three Schubert class at torus seed zero.
+Collection and conversion are outside the timed region. The three totals
+must agree exactly in both arithmetic backends.
+
+For 41,570 terms on an Apple M4 with Julia 1.13.0 and Nemo 0.54.2, medians of
+three warmed runs were as follows.
+
+| Scalar | Method | Time (ms) | Julia allocated bytes |
+|---|---|---:|---:|
+| Nemo QQ | sum | 53.2 | 1,369,992 |
+| Nemo QQ | running | 62.7 | 1,335,528 |
+| Nemo QQ | balanced | 53.1 | 1,333,336 |
+| Rational{BigInt} | sum | 53.6 | 21,143,216 |
+| Rational{BigInt} | running | 62.4 | 28,436,720 |
+| Rational{BigInt} | balanced | 52.7 | 15,899,168 |
+
+The balanced accumulator takes about the same time as summing a materialized
+array here. Production callbacks can feed it one term at a time, keeping only
+logarithmically many partial sums. The allocation counts exclude storage for
+the collected inputs and do not measure FLINT's native heap.
