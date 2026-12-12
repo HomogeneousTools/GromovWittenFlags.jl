@@ -35,4 +35,15 @@ julia> gromov_witten_invariant(X, [pt, pt], [1])
 ```
 
 Start with [Getting started](@ref), then read [Conventions and scope](@ref)
-before interpreting zero-locus computations.
+before interpreting zero-locus computations. The [API reference](@ref)
+lists the exported functions and types. See [Local monodromy](@ref)
+for a worked example with a supplied scalar differential operator.
+
+## API stability
+
+The documented inputs, conventions and results of the public functions
+form the stable 1.x interface. The opt-in certified arithmetic API, progress
+events, certificates and checkpoint files remain experimental.
+Underscored names, internal storage layouts and the order of terms in
+printed output are implementation details. Use exact polynomial equality
+for comparisons and retain the returned basis with a saved matrix.

@@ -22,6 +22,7 @@ makedocs(;
     "Getting started" => "getting_started.md",
     "Conventions and scope" => "conventions.md",
     "Certified computation" => "certified.md",
+    "Local monodromy" => "monodromy.md",
     "Implementation" => "implementation.md",
     "API reference" => "api.md",
     "Internals" => [

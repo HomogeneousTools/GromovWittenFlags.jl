@@ -2,20 +2,37 @@
 
 ```@docs
 GromovWittenFlags
+```
+
+## Schubert classes and primary invariants
+
+```@docs
 schubert_classes
 schubert_class
 point_class
 expected_gromov_witten_degree
 gromov_witten_invariant
+ConvexEulerTwist
+equivariant_flag_integral
+clear_localization_caches!
+```
+
+## Quantum multiplication and algebra
+
+```@docs
 fano_curve_classes
 small_quantum_multiplication
 NovikovPolynomial
 evaluate
-clear_localization_caches!
-ConvexEulerTwist
-certified_pair_invariants
-equivariant_flag_integral
 cyclic_quantum_algebra
+```
+
+## Experimental certified arithmetic
+
+See [Certified computation](@ref) for worker and checkpoint semantics.
+
+```@docs
+certified_pair_invariants
 ```
 
 ## Scalar differential operators

@@ -23,13 +23,26 @@ Schubert localization and quantum computations.
 
 ## Installation
 
-Requires Julia ≥ 1.11 and PartialFlagVarieties 0.4. This package is currently
-unregistered. Install the public release directly from GitHub:
+Use Julia 1.11 or later. To run the examples from this checkout, start
+`julia --project=.` in the repository root and instantiate the environment once.
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/HomogeneousTools/GromovWittenFlags.jl", rev="v0.1.0")
+Pkg.instantiate()
 ```
+
+To use the package in another project, activate that project and run
+
+```julia
+using Pkg
+Pkg.add(url="https://github.com/HomogeneousTools/GromovWittenFlags.jl")
+Pkg.add("PartialFlagVarieties")
+```
+
+The URL installs the default branch. For a specific checkout, replace the
+first `Pkg.add` with `Pkg.develop(path="/path/to/GromovWittenFlags.jl")`.
+Declare PartialFlagVarieties directly so scripts can import the geometry
+constructors. No Python or SageMath installation is needed.
 
 ## Quick start
 
@@ -48,6 +61,19 @@ gromov_witten_invariant(S, [], [1])  # 27//1: lines on a cubic surface
 result = small_quantum_multiplication(X)
 evaluate.(result.matrix)  # [0 0 3; 3 0 0; 0 3 0], all Novikov variables = 1
 ```
+
+## Choosing an entry point
+
+| Task | Function |
+|---|---|
+| Choose ambient insertions | `schubert_classes`, `schubert_class`, `point_class` |
+| Check the dimension axiom | `expected_gromov_witten_degree` |
+| Compute a primary invariant | `gromov_witten_invariant` |
+| List curve classes or compute the first Chern operator | `fano_curve_classes`, `small_quantum_multiplication` |
+| Specialize the Novikov variables | `evaluate` |
+| Integrate a characteristic expression | `equivariant_flag_integral` |
+| Reconstruct a cyclic algebra | `cyclic_quantum_algebra` |
+| Analyze a supplied scalar equation | `local_monodromy`, `ramification_data` |
 
 ## Scope and conventions
 
@@ -93,7 +119,7 @@ only(data.blocks).sizes                       # [2]
 The operator must be regular singular with rational local exponents.
 Each matrix uses a local basis. The computation does not determine whether
 the supplied equation is minimal or annihilates a particular period.
-See the [API reference](docs/src/api.md) and
+See the [worked example](docs/src/monodromy.md) and
 [Coates, Galkin, Kasprzyk and Strangeway, §9](https://arxiv.org/abs/1406.4891).
 
 ## Development
@@ -139,7 +165,7 @@ result = small_quantum_multiplication(projective_space(2);
     arithmetic=:certified, workers=2, checkpoint="gw-checkpoints")
 ```
 
-The certified backend and checkpoint schema are **experimental in 0.1.0**.
+The opt-in certified backend and its checkpoint format remain **experimental**.
 The small test cases cover ordinary flags, split bundles and an index twist;
 the complete Peskine computation is a larger regression benchmark. Supported
 geometric hypotheses, singular-seed handling, checkpoint identity, and limits

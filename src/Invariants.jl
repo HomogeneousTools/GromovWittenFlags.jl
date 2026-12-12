@@ -54,8 +54,8 @@ function expected_gromov_witten_degree(
 end
 
 """
-    gromov_witten_invariant(X, classes, beta; bundle=nothing)
-    gromov_witten_invariant(Z::ZeroLocus, classes, beta)
+    gromov_witten_invariant(X, classes, beta; bundle=nothing, algorithm=:trees, progress=nothing)
+    gromov_witten_invariant(Z::ZeroLocus, classes, beta; algorithm=:trees, progress=nothing)
 
 Compute an exact genus-zero primary Gromov--Witten invariant of the flag
 variety `X`. `classes` is a vector of elements returned by [`schubert_classes`](@ref), and
