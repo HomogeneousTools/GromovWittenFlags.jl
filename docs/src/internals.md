@@ -18,9 +18,13 @@ root data. The files follow this order:
 | Geometry | `Schubert.jl`, `Bundles.jl` | Cosets, acted roots, curves, and defining weights |
 | Fixed graphs | `FreeTrees.jl`, `TreeSymmetries.jl`, `Colorings.jl`, `BudgetColorings.jl`, `DecoratedTrees.jl` | Tree orbits, stabilizers, and borrowed workspaces |
 | Numeric kernels | `ExactSums.jl`, `Localization.jl` | Exact torus values, restrictions, and vertex/edge contributions |
+| Branch recursion | `BranchLocalization.jl` | Degree convolutions and labeled marks |
+| Certified arithmetic | `CertifiedArithmetic.jl`, `CertifiedDenominators.jl`, `CertifiedLocalization.jl` | Formal bounds, modular recovery and checkpoints |
 | Shared insertions | `QuantumBlocks.jl` | Two-point blocks with shared graph enumeration |
 | Public invariants | `Invariants.jl` | Input guards, dimension axiom, and specialization orchestration |
 | Quantum assembly | `Novikov.jl`, `ExactLinearAlgebra.jl`, `Quantum.jl` | Ambient quotient, metric solves, and sparse coefficients |
+| Classical and cyclic algebra | `ClassicalIntegration.jl`, `CyclicAlgebra.jl` | Characteristic integrals and rational primary projectors |
+| Scalar equations | `Monodromy.jl` | Local Frobenius solutions and ramification |
 
 The low-level localization file does not call the higher-level pair-block
 dispatcher. [`GromovWittenFlags._checked_localization`](@ref) chooses that
@@ -55,8 +59,9 @@ Torus-independent root coordinates use fixed-size integer vectors;
 specialization evaluates their integral linear forms before converting to
 exact rationals. Positive-degree quantum pair blocks use Nemo's FLINT-backed
 `QQFieldElem` internally, then convert checked coefficients to `Rational{BigInt}`
-before matrix assembly. Classical and scalar-invariant localization continue
-to use `Rational{BigInt}`. Machine-integer degree bounds use checked arithmetic.
+before matrix assembly. Classical and scalar tree sums use `Rational{BigInt}`.
+Rational branch recursion uses FLINT for scalar and pair computations.
+Machine-integer degree bounds use checked arithmetic.
 
 The heterogeneous variety dictionary and large-tree tuple encodings are
 deliberate boundaries. Hot arithmetic does not use `Any`-typed fields. A torus
@@ -239,12 +244,5 @@ No primitive cohomology is added to this ambient calculation.
 
 ## Private reference
 
-The following docstrings are checked by Documenter. Their contracts explain
-arguments, mathematical conventions, and storage lifetimes where applicable.
-
-```@autodocs
-Modules = [GromovWittenFlags]
-Public = false
-Private = true
-Order = [:type, :constant, :function]
-```
+For implementation contracts, see [Geometry and trees](@ref),
+[Localization kernels](@ref) and [Exact arithmetic and algebra](@ref).

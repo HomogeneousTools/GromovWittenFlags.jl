@@ -6,15 +6,18 @@ private functions and types, and exact mathematical regression tests.
 
 ## Structure
 
-`src/GromovWittenFlags.jl` declares explicit dependency imports and exports.
-`Schubert.jl` handles flag root data and curve coordinates; `Bundles.jl` handles
-Levi weights and twisting data. Tree enumeration is independent of localization.
-`Localization.jl` owns numeric restrictions and graph factors; `QuantumBlocks.jl`
-shares work between pairs of insertions. `Invariants.jl` validates public inputs
-and chooses the scalar or pair-block calculation. `Novikov.jl` and
-`ExactLinearAlgebra.jl` supply the exact algebra used by `Quantum.jl`.
-`ExactSums.jl` provides balanced rational accumulation for graph contributions.
-Only public APIs of PartialFlagVarieties and Semisimple are imported.
+Start with the [source map](docs/src/internals.md) and the explicit imports
+and exports in `src/GromovWittenFlags.jl`. Only public APIs of
+PartialFlagVarieties and Semisimple are imported. Keep curve classes and
+first Chern coordinates in the same compact marked-node order.
+
+The production tree search spends the remaining curve budget in
+`BudgetColorings.jl`. The unpruned coloring iterator under `test/support` is an
+independent reference. Keep both paths in the orbit tests and benchmark.
+Exact and certified branch computations share the recurrence in
+`BranchLocalization.jl`. Check either against explicit tree sums on small
+examples. Changes to `Monodromy.jl` should exercise both resonant and apparent
+singularities and the operator fixtures under `test/data`.
 
 Use ordinary Julia dispatch and concrete arithmetic buffers. Put recursive
 search state in explicit worker arguments; avoid recursive local functions or
@@ -29,9 +32,14 @@ variety cache or TOML reporting, and explain why it is needed there.
 Run `julia --project=. -e 'using Pkg; Pkg.test()'` before submitting a change.
 Tests should include independently known mathematical answers, input guards,
 and symmetry multiplicities. Avoid comparisons solely against the Python port.
-The full degree-five Küchle matrices are enabled with
-`GWFLAGS_EXTENDED_TESTS=true`; manual CI dispatch runs them separately. The smaller full
-fourfold matrices and Küchle checks through degree three belong to the default suite.
+The default suite includes the six smaller fourfold matrices and Küchle checks
+through degree three. Manual CI dispatch also checks the degree-five matrices.
+To reproduce the additional worker, checkpoint and fourfold checks together, run
+
+```sh
+GWFLAGS_PARALLEL_TESTS=true GWFLAGS_EXTENDED_TESTS=true \
+  julia --project=. -e 'using Pkg; Pkg.test(; julia_args=["--check-bounds=yes"])'
+```
 
 Build the strict Documenter manual using the commands in the README.
 Documenter checks every docstring, including the private reference.

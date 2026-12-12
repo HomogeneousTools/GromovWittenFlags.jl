@@ -24,7 +24,12 @@ makedocs(;
     "Certified computation" => "certified.md",
     "Implementation" => "implementation.md",
     "API reference" => "api.md",
-    "Internals" => "internals.md",
+    "Internals" => [
+      "internals.md",
+      "geometry.md",
+      "kernels.md",
+      "arithmetic.md",
+    ],
   ],
 )
 

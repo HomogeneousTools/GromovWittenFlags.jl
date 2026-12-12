@@ -23,8 +23,8 @@ For each finite degree list, exact linear algebra reduces the ambient metric
 and raises an index of the divisor pairing using one reusable LU factorization.
 The divisor axiom reduces
 positive-degree first-Chern insertions to two-point blocks.
-The [Internals](@ref) page derives these choices and documents every private
-helper, including signs, symmetry factors, ownership, and pole handling.
+The [Internals](@ref) guide explains signs, symmetry factors, storage ownership
+and pole handling, with links to the private reference.
 
 The default tests check classical and enumerative values, complete matrices
 for small targets, non-simply-laced roots, products, bundle twists, input
