@@ -386,7 +386,7 @@ function certified_pair_invariants(X::PartialFlagVariety, classes, pairs, beta;
   dim, c, weights = _complete_intersection_data(data, bundle)
   normalized = _normalize_beta(data, beta)
   indices = [_class_index(data, s) for s in classes]
-  required = dim - 1 + _curve_degree(data, c, normalized)
+  required = Base.Checked.checked_add(dim - 1, _curve_degree(c, normalized))
   all(p -> length(p) == 2 && all(i -> 1 <= i <= length(indices), p), pairs) ||
     throw(ArgumentError("pairs must index the supplied classes"))
   all(p -> sum(data.codimensions[indices[i]] for i in p) == required, pairs) ||

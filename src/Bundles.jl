@@ -28,27 +28,12 @@ struct ConvexEulerTwist
   end
 end
 
-"""First Chern weight of the flag tangent bundle, in ambient fundamental weights."""
-function _chern_coordinates(data::_GWData)
-  DT = dynkin_type(data.variety)
-  c = WeightLatticeElem(DT)
-  for i in data.nonparabolic_indices
-    c += WeightLatticeElem(data.positive_roots[i])
-  end
-  Int.(coefficients(c))
-end
-
-"""First Chern weight of a bundle, obtained from its determinant representation."""
-function _bundle_chern_coordinates(E::CompletelyReducibleBundle)
-  λ = p_dominant_weight(only(components(det(E))))
-  Int.(coefficients(λ))
-end
-
 """
     _complete_intersection_data(data, bundle)
 
 Validate a target and return `(dimension, chern_coordinates, weights)`.
-`nothing` denotes the untwisted ambient variety; an empty weight vector denotes
+The Chern coordinates use the same compact marked-node order as normalized
+curve classes. `nothing` denotes the untwisted ambient variety; an empty weight vector denotes
 a zero-rank defining bundle. These have the same mathematical effect.
 
 Ordinary bundle input requires nonnegative weight–coroot pairings, a
@@ -57,7 +42,7 @@ instead carries an explicit geometric convexity certificate for the actual
 bundle represented by the supplied K-class.
 """
 function _complete_intersection_data(data::_GWData{DT,R}, E) where {DT,R}
-  E === nothing && return (dimension(data.variety), _chern_coordinates(data), nothing)
+  E === nothing && return (dimension(data.variety), anticanonical_degrees(data.variety), nothing)
   certified = E isa ConvexEulerTwist
   certified && (E = E.graded)
   E isa CompletelyReducibleBundle || throw(
@@ -83,7 +68,7 @@ function _complete_intersection_data(data::_GWData{DT,R}, E) where {DT,R}
       )
     end
   end
-  c = _chern_coordinates(data) - _bundle_chern_coordinates(E)
+  c = Base.Checked.checked_sub.(anticanonical_degrees(data.variety), picard_degrees(det(E)))
   (dim, c, weights)
 end
 

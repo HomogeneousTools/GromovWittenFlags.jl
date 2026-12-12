@@ -27,6 +27,12 @@
   classes = [s1, s21, point_class(G)]
   @test gromov_witten_invariant(G, classes, [1]) == 1
   @test gromov_witten_invariant(G, classes, [0, 1, 0]) == 1
+  # Marked nodes 1 and 3. Adjunction subtracts (1, 2) from (3, 3).
+  Y = flag_variety(4, [1, 3])
+  Z = zero_locus(line_bundle(Y, [1, 2]))
+  @test expected_gromov_witten_degree(Z, [1, 0], 3) == 6
+  @test expected_gromov_witten_degree(Z, [0, 0, 1], 3) == 5
+  @test fano_curve_classes(Z) == (1, GWF._compact_beta_vectors([2, 1], 5))
   F = full_flag_variety(TypeA{2})
   @test gromov_witten_invariant(F, fill(point_class(F), 2), [1, 1]) == 1
   B = full_flag_variety(TypeB{2})

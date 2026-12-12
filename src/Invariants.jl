@@ -1,24 +1,24 @@
 """
-    _curve_degree(data, chern_coordinates, beta)
+    _curve_degree(chern_coordinates, beta)
 
-Pair an ambient first-Chern weight with compact, validated marked-node curve
-coordinates. Unmarked coordinates are absent from `beta`.
+Pair the first Chern class with a validated curve. Both vectors are in
+marked-node order, including for flags whose marked nodes have gaps.
 """
-function _curve_degree(data::_GWData, c, beta)
+function _curve_degree(c, beta)
   degree = 0
-  for (node, b) in zip(marked_nodes(data.variety), beta)
-    degree = Base.Checked.checked_add(degree, Base.Checked.checked_mul(c[node], b))
+  for i in eachindex(c, beta)
+    degree = Base.Checked.checked_add(degree, Base.Checked.checked_mul(c[i], beta[i]))
   end
   degree
 end
 
 """Expected complex codimension, including the degree-zero classical pairing convention."""
-function _expected_degree(data::_GWData, beta, n::Int, dim::Int, c)
+function _expected_degree(beta, n::Int, dim::Int, c)
   if all(iszero, beta)
     return Base.Checked.checked_add(dim, max(n - 3, 0))
   end
   Base.Checked.checked_add(
-    Base.Checked.checked_add(dim, _curve_degree(data, c, beta)), n - 3
+    Base.Checked.checked_add(dim, _curve_degree(c, beta)), n - 3
   )
 end
 
@@ -50,7 +50,7 @@ function expected_gromov_witten_degree(
   data = _gw_data(X)
   β = _normalize_beta(data, beta)
   dim, c, _ = _complete_intersection_data(data, bundle)
-  _expected_degree(data, β, Int(n), dim, c)
+  _expected_degree(β, Int(n), dim, c)
 end
 
 """
@@ -114,7 +114,7 @@ function _gromov_witten_invariant(data::_GWData, classes, beta, bundle;
   β = _normalize_beta(data, beta)
   class_indices = Int[_class_index(data, class) for class in classes]
   dim, c, weights = _complete_intersection_data(data, bundle)
-  expected = _expected_degree(data, β, length(classes), dim, c)
+  expected = _expected_degree(β, length(classes), dim, c)
   sum((data.codimensions[i] for i in class_indices); init=0) == expected ||
     return zero(_BigRational)
   # For more than three marks, primary insertions have no degree on M̄₀,ₙ.

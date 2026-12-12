@@ -21,7 +21,7 @@ using PartialFlagVarieties:
   ZeroLocus, marked_dynkin_type, dynkin_type, marked_nodes, unmarked_nodes,
   dimension, picard_rank, variety, components, det, p_dominant_weight,
   is_borel, semisimple_part, levi_type, levi_permutation,
-  ambient_variety, defining_bundle
+  ambient_variety, defining_bundle, anticanonical_degrees, picard_degrees
 using Semisimple:
   DynkinType, WeylGroup, WeylGroupElem, WeightLatticeElem, RootSpaceElem,
   RootSystem, rank, weyl_group, right_coset_reps, fundamental_weight,

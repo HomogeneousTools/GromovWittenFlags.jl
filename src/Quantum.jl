@@ -31,8 +31,8 @@ function _classical_matrices(data::_GWData, dim::Int, c, weights; classes=nothin
     if data.codimensions[active[i]] + data.codimensions[active[j]] == dim - 1
   ]
   divisors = [
-    (c[node], _class_index(data, data.generators[node]))
-    for node in marked_nodes(data.variety) if !iszero(c[node])
+    (degree, _class_index(data, data.generators[node]))
+    for (node, degree) in zip(marked_nodes(data.variety), c) if !iszero(degree)
   ]
   _checked_torus_evaluations(data, weights) do evaluations
     map(evaluations) do evaluation
@@ -101,8 +101,7 @@ function _append_curve_vectors!(
 end
 
 """Enumerate ambient Fano degrees from validated target data without expanding bundle weights again."""
-function _fano_curve_classes(data::_GWData, dim::Int, c)
-  coefficients = Int[c[node] for node in marked_nodes(data.variety)]
+function _fano_curve_classes(dim::Int, coefficients)
   any(<(0), coefficients) && throw(
     ArgumentError(
       "automatic curve enumeration requires nef first Chern class; supply explicit betas"
@@ -151,7 +150,7 @@ true
 function fano_curve_classes(X::PartialFlagVariety; bundle=nothing)
   data = _gw_data(X)
   dim, c, _ = _complete_intersection_data(data, bundle)
-  _fano_curve_classes(data, dim, c)
+  _fano_curve_classes(dim, c)
 end
 
 """
@@ -226,7 +225,7 @@ function _small_quantum_multiplication(data::_GWData, bundle, betas;
   end
   dim, c, weights = _complete_intersection_data(data, bundle)
   beta_list = if betas === nothing
-    last(_fano_curve_classes(data, dim, c))
+    last(_fano_curve_classes(dim, c))
   else
     unique([_normalize_beta(data, beta) for beta in betas])
   end
@@ -280,7 +279,7 @@ function _quantum_multiplication(::Val{P}, data::_GWData, dim::Int, c, weights,
     coefficients = if all(iszero, beta)
       classical
     else
-      c_beta = _curve_degree(data, c, beta)
+      c_beta = _curve_degree(c, beta)
       iszero(c_beta) && continue
       required_degree = Base.Checked.checked_add(dim - 1, c_beta)
       pairs = [
