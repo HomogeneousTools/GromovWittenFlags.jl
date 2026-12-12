@@ -31,6 +31,9 @@ jobs:
           version: ${{ matrix.version }}
       - uses: julia-actions/cache@v2
       - uses: julia-actions/julia-buildpkg@v1.6.0
+      - name: Test the oldest supported Nemo on Julia 1.11
+        if: matrix.version == '1.11'
+        run: julia --project=. -e 'using Pkg; Pkg.pin(name="Nemo", version=v"0.54.2")'
       - name: Tests with bounds checking
         run: julia --project=. -e 'using Pkg; Pkg.test(; julia_args=["--check-bounds=yes"])'
       - name: Examples
