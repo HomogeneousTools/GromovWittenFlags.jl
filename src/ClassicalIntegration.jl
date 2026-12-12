@@ -4,11 +4,23 @@
 Integrate a top-degree equivariant characteristic expression on a flag variety,
 using exact rational localization at two torus points. `integrand(fibers, restrictions)`
 receives the lists of actual fiber characters of each supplied bundle and the
-restrictions of the supplied Schubert classes at one fixed point. It may return
-a rational scalar or an array of rational scalars. Its output must be homogeneous
+restrictions of the supplied Schubert classes at one fixed point. The restriction
+vector is a read-only view. Return a finite integer or rational, or an array of
+such values with the same shape at every fixed point. The integral has
+`Rational{BigInt}` coefficients. Its integrand must be homogeneous
 of complex degree `dimension(X)`, including any Euler class of a zero locus.
 The callback is responsible for this degree condition. The two answers must agree.
-Zero fiber weights are supported; no Euler division by the supplied bundles occurs.
+Zero fiber weights are supported. The supplied bundles do not enter a denominator.
+
+# Examples
+```jldoctest
+julia> X = projective_space(2);
+
+julia> equivariant_flag_integral(X; bundles=(line_bundle(X, 1),)) do fibers, _
+           only(first(fibers))^2
+       end
+1//1
+```
 """
 function equivariant_flag_integral(integrand, X::PartialFlagVariety;
   bundles=(), classes=(), torus_seeds=(0, 3))
@@ -31,7 +43,8 @@ function equivariant_flag_integral(integrand, X::PartialFlagVariety;
         [-sum((Cinv * coefficients(w * w_inverse)) .* evaluation.point) for w in ws]
         for ws in weights
       ]
-      value = integrand(fibers, @view(table[color, :])) / evaluation.vertex_euler[color]
+      term = integrand(fibers, @view(table[color, :]))
+      value = _exact_integrand(term) / evaluation.vertex_euler[color]
       total = total === nothing ? value : total + value
     end
     total
@@ -39,3 +52,12 @@ function equivariant_flag_integral(integrand, X::PartialFlagVariety;
   answers[1] == answers[2] || error("classical integrals disagree at the two torus points")
   first(answers)
 end
+
+"""Reject inexact or infinite callback values before comparing the two torus sums."""
+function _exact_integrand(x)
+  x isa Union{Integer,Rational,QQFieldElem} && isfinite(x) ||
+    throw(ArgumentError("the integrand must return finite exact rational values"))
+  _BigRational(x)
+end
+
+_exact_integrand(xs::AbstractArray) = map(_exact_integrand, xs)

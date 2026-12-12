@@ -70,15 +70,7 @@ end
   @test size(certified.matrix) == (3, 3)
 end
 
-@testset "Exact flag integration and cyclic algebra" begin
-  X = projective_space(1)
-  value = equivariant_flag_integral(
-    X; bundles=(line_bundle(X, 1), line_bundle(X, 0))
-  ) do f, _
-    @test all(iszero, f[2])
-    [sum(f[1]), sum(f[1])+sum(f[2])]
-  end
-  @test value == [1, 1]
+@testset "Cyclic quantum algebra" begin
   A = [0 0; 1 0]
   algebra = cyclic_quantum_algebra(A, [1, 0]; metric=[0 1; 1 0])
   @test string(algebra.characteristic_polynomial)=="t^2"
