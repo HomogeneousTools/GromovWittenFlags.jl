@@ -17,6 +17,8 @@ import Nemo
   split = cyclic_quantum_algebra(B, [1, 0, 0])
   @test split.characteristic_polynomial == (t+2) * (t^2-1)
   @test length(split.blocks) == 3
-  @test all(block -> block.projector * Nemo.matrix(Nemo.QQ, B) ==
-    Nemo.matrix(Nemo.QQ, B) * block.projector, split.blocks)
+  @test all(
+    block ->
+      block.projector * Nemo.matrix(Nemo.QQ, B) ==
+      Nemo.matrix(Nemo.QQ, B) * block.projector, split.blocks)
 end
