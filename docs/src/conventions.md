@@ -59,7 +59,9 @@ nonambient classes are not added. The ambient subspace need not be preserved
 by the full quantum product; this projected matrix alone does not determine
 the action on the missing cohomology.
 
-Automatic curve enumeration uses the ambient first Chern coordinates.
+Automatic curve enumeration uses the target's first Chern class expressed
+in ambient marked-node coordinates. For a defining bundle `E` these are
+`anticanonical_degrees(X) - picard_degrees(det(E))` by adjunction.
 If all are positive, it includes every nonnegative vector with first Chern
 degree at most `dimension(Z) + 1`, including zero. The returned `index` is
 their gcd; it need not equal the intrinsic Fano index after restriction.
@@ -72,15 +74,17 @@ a truncation, whose completeness is the caller's responsibility.
 
 ## Exact arithmetic and resources
 
-Answers lie in `Rational{BigInt}`. The engine retries accidental poles and
-requires agreement at two deterministic nonsingular torus points.
+Primary invariants lie in `Rational{BigInt}`. Rational localization retries
+accidental poles and requires agreement at two deterministic nonsingular
+torus points.
 Agreement is an implementation check, not a proof of the localization formula.
 No floating point or Python call participates. The default backend sums exact
 rationals; the opt-in certified backend uses proved bounds and modular
 reconstruction, as described in [Certified computation](@ref).
-Only a localization pole triggers a retry; disagreement and unrelated errors
-propagate. Machine-integer overflow in curve and dimension bounds raises an
-error rather than changing the dimension test silently.
+Only a localization pole triggers a retry. Disagreement and unrelated errors
+propagate. With explicit torus seeds, an exact pole requires new seeds.
+A pole introduced by reduction modulo a prime discards only that prime job.
+Machine-integer overflow in curve and dimension bounds raises an error.
 
 Returned Schubert words and Novikov dictionaries have their own storage.
 Treat a polynomial's `terms` dictionary as read-only; use arithmetic to form

@@ -32,7 +32,7 @@ julia> all(c -> c["status"] == "certified", result.certification)
 true
 ```
 
-!!! note "Experimental in version 0.1.0"
+!!! note "Experimental certified arithmetic"
     The opt-in certified API and checkpoint format may change in subsequent
     minor releases. Source-bound checkpoints deliberately reject an engine or
     runtime upgrade. Keep the original source and environment with a scientific
@@ -76,8 +76,24 @@ Negative graded splittings contribute the full `H^0-H^1` edge index, with equal
 formal characters cancelled before torus specialization. Surviving negative
 multiplicities and identically zero characters are rejected.
 
-This support is general: it is useful for filtered homogeneous bundles beyond
-the Peskine model. The ordinary split-bundle validation remains unchanged.
+For example, on the flag variety of lines inside three-planes in four-space,
+the dual of the tautological three-plane bundle has a filtration with two
+graded pieces. A general section cuts out the projective plane. The first
+ambient curve coordinate records the degree of a line in this plane.
+
+```jldoctest
+julia> F = flag_variety(4, [1, 3]);
+
+julia> L, B = tautological_bundles(F);
+
+julia> twist = ConvexEulerTwist(dual(L) + dual(B);
+           certificate="The dual tautological three-plane bundle is globally generated.");
+
+julia> result = small_quantum_multiplication(F; bundle=twist, betas=[[0, 0], [1, 0]]);
+
+julia> evaluate.(result.matrix) == [0 0 3; 3 0 0; 0 3 0]
+true
+```
 
 ## Workers and checkpoints
 
