@@ -1,6 +1,6 @@
 # Free-tree generation using the Wright--Richmond--Odlyzko--McKay successor.
 # This compact iterator is adapted from the MIT-licensed GKMtools.jl
-# implementation by Csaba Schneider and Giosuè Muratore.
+# implementation by Daniel Holmes and Giosuè Muratore.
 """
     _FreeTreeIterator(n)
 
