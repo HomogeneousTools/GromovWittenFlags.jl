@@ -69,6 +69,13 @@
   @test_throws ArgumentError gromov_witten_invariant(P1, [], [1]; algorithm=:unknown)
   @test_throws ArgumentError small_quantum_multiplication(P1; algorithm=:unknown)
   @test_throws ArgumentError GWF._branch_mask_splits(8)
+  # A repeated pair, its reverse, and a loop share the same source series.
+  data = GWF._gw_data(P2)
+  evaluation = GWF._gw_evaluation(data, 0)
+  pairs = [(1, 2), (2, 1), (2, 2), (1, 2)]
+  classes = [2, 3]
+  expected = only(GWF._positive_degree_pair_blocks((evaluation,), classes, pairs, [1]))
+  @test GWF._branch_pair_blocks(evaluation, classes, pairs, [1]) == expected
   events = Any[]
   @test gromov_witten_invariant(P2, fill(point_class(P2), 2), [1];
     algorithm=:branches, progress=event -> push!(events, event)) == 1

@@ -25,31 +25,6 @@ Base.convert(::Type{_CertPrime{P}}, x::Number) where {P} = _CertPrime{P}(x)
 Base.promote_rule(::Type{_CertPrime{P}}, ::Type{I}) where {P,I<:Integer} = _CertPrime{P}
 Base.show(io::IO, a::_CertPrime) = print(io, a.value)
 
-"""Convert exact specialization constants without transporting FLINT objects to workers."""
-function _cert_convert_evaluation(evaluation, ::Type{T}) where {T}
-  converted = Any[]
-  for field in fieldnames(typeof(evaluation))
-    x = getfield(evaluation, field)
-    value = if field == :word_values
-      [T.(v) for v in x]
-    elseif field == :billey
-      Dict{Tuple{Int,Int},T}()
-    elseif field == :edge_factor
-      Dict{NTuple{3,Int},T}()
-    elseif field == :inverse_flags
-      Dict{NTuple{3,Int},NTuple{2,T}}()
-    elseif field == :vertex_factor
-      Dict{NTuple{5,Int},NTuple{2,T}}()
-    elseif x isa AbstractArray{Nemo.QQFieldElem}
-      T.(x)
-    else
-      x
-    end
-    push!(converted, value)
-  end
-  _GWEvaluation(converted...)
-end
-
 """Reduce preflighted geometry constants, leaving unevaluated kernels initialized to zero."""
 function _cert_convert_geometry(geometry, ::Type{T}) where {T}
   converted = Any[]

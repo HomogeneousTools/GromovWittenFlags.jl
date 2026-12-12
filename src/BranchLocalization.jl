@@ -190,7 +190,7 @@ function _branch_mask_splits(n_marks::Int)
 end
 
 """
-    _branch_root_values(evaluation, mark_values, beta; geometry, progress)
+    _branch_root_values(vertex_euler, geometry, mark_values; progress)
 
 Sum all positive-degree trees rooted at a distinguished marked vertex.
 `mark_values` gives the restrictions of the other labeled insertions. The
@@ -213,12 +213,10 @@ after tau. Equal edge orientations share Z. No free trees are enumerated.
 All cached coefficients are read-only. Mutating FLINT accumulation is used
 only on fresh local temporaries, never on shared zeros or stored factors.
 """
-function _branch_root_values(evaluation::_GWEvaluation{D,T}, mark_values,
-  beta; geometry=nothing, progress=nothing) where {D,T}
-  geometry === nothing && (geometry = _branch_geometry(evaluation, beta; progress))
-  g = geometry
+function _branch_root_values(vertex_euler::AbstractVector{T}, g::_BranchGeometry{T},
+  mark_values; progress=nothing) where {T}
   n_colors, n_marks = size(mark_values)
-  n_colors == length(evaluation.data.representatives) ||
+  n_colors == length(vertex_euler) ||
     throw(DimensionMismatch("mark restrictions"))
   mask_splits = _branch_mask_splits(n_marks)
   n_masks = length(mask_splits)
@@ -253,7 +251,7 @@ function _branch_root_values(evaluation::_GWEvaluation{D,T}, mark_values,
     incoming = findall(a -> g.valid[a, d] != 0, 1:n_types)
     for color in 1:n_colors
       fill!(current, zero(T))
-      euler = evaluation.vertex_euler[color]
+      euler = vertex_euler[color]
       for a in active
         target, reverse = g.endpoints[color, a], g.reverse_types[color, a]
         edge = g.groups[color, a]
@@ -273,7 +271,7 @@ function _branch_root_values(evaluation::_GWEvaluation{D,T}, mark_values,
             factor *
             (
               -exponential[edge][mask, g.valid[a, eta]] / u -
-              evaluation.vertex_euler[target] * total
+              vertex_euler[target] * total
             )
         end
       end
@@ -356,6 +354,7 @@ end
 function _branch_invariant(
   evaluation::_GWEvaluation{D,T}, classes, beta; progress=nothing
 ) where {D,T}
+  geometry = _branch_geometry(evaluation, beta; progress)
   if isempty(classes)
     # The divisor equation recovers an unmarked invariant using an ample divisor.
     data = evaluation.data
@@ -367,13 +366,14 @@ function _branch_invariant(
       for color in eachindex(data.representatives)
     ]
     values = _branch_root_values(
-      evaluation, Matrix{T}(undef, length(root), 0), beta; progress
+      evaluation.vertex_euler, geometry, Matrix{T}(undef, length(root), 0); progress
     )
     return sum(root .* values) / T(sum(beta))
   end
   table = _restriction_table(evaluation, classes)
-  values = _branch_root_values(evaluation, table[:, 2:end], beta; progress)
-  sum(table[:, 1] .* values)
+  values = _branch_root_values(evaluation.vertex_euler, geometry, @view(table[:, 2:end]);
+    progress)
+  sum(table[i, 1] * values[i] for i in eachindex(values))
 end
 
 """Choose a small set of second-insertion sources covering a two-point block."""
@@ -394,19 +394,31 @@ function _branch_pair_blocks(evaluation::_GWEvaluation{D,T}, classes, pairs, bet
   progress=nothing) where {D,T}
   geometry = _branch_geometry(evaluation, beta; progress)
   table = _restriction_table(evaluation, classes)
+  _branch_pair_values(evaluation.vertex_euler, geometry, table, pairs; progress)
+end
+
+"""
+Evaluate pairs in input order, reusing one rooted sum per chosen source.
+The two orientations agree. If both endpoints were chosen, assign the pair
+to the second one so it is evaluated only once. Certified workers may release
+large recursion buffers between sources to limit peak memory.
+"""
+function _branch_pair_values(vertex_euler, geometry, table::AbstractMatrix{T}, pairs;
+  progress=nothing, collect_between=false) where {T}
   sources = _branch_pair_sources(pairs)
   assignments = [j in sources ? j : i for (i, j) in pairs]
   values = zeros(T, length(pairs))
   for source in sources
     callback =
       progress === nothing ? nothing : event -> progress(merge(event, (source=source,)))
-    roots = _branch_root_values(evaluation, table[:, source:source], beta;
-      geometry, progress=callback)
+    roots = _branch_root_values(vertex_euler, geometry, @view(table[:, source:source]);
+      progress=callback)
     for (index, (i, j)) in enumerate(pairs)
       assignments[index] == source || continue
       other = i == source ? j : i
-      values[index] = sum(table[:, other] .* roots)
+      values[index] = sum(table[k, other] * roots[k] for k in eachindex(roots))
     end
+    collect_between && source != last(sources) && GC.gc()
   end
   values
 end

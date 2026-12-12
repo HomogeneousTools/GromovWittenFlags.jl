@@ -87,29 +87,19 @@ function _cert_context(spec, beta, seed)
   evaluation = _gw_evaluation(data, seed, QQFieldElem; weights)
   geometry = _branch_geometry(evaluation, beta)
   table = _restriction_table(evaluation, spec.classes)
-  context = (; evaluation, geometry, table, pairs=spec.pairs, beta)
+  context = (; evaluation, geometry, table, pairs=spec.pairs)
   _CERT_CONTEXT[] = (key, context)
   context
 end
 
 """Compute all requested pairs with shared marked-source recursions."""
 function _cert_pair_values(context, ::Type{T}) where {T}
-  evaluation = _cert_convert_evaluation(context.evaluation, T)
+  # Preflight already evaluated the edges and restrictions. Only vertex
+  # Euler factors from the exact evaluation enter the branch recurrence.
+  vertex_euler = T.(context.evaluation.vertex_euler)
   geometry = _cert_convert_geometry(context.geometry, T)
   table = T.(context.table)
-  sources = _branch_pair_sources(context.pairs)
-  assignments = [j in sources ? j : i for (i, j) in context.pairs]
-  values = zeros(T, length(context.pairs))
-  for source in sources
-    roots = _branch_root_values(evaluation, table[:, source:source], context.beta; geometry)
-    for (index, (i, j)) in enumerate(context.pairs)
-      assignments[index] == source || continue
-      other = i == source ? j : i
-      values[index] = sum(table[:, other] .* roots)
-    end
-    GC.gc()
-  end
-  values
+  _branch_pair_values(vertex_euler, geometry, table, context.pairs; collect_between=true)
 end
 
 """Execute one bound or prime job, returning only primitive serializable values."""
