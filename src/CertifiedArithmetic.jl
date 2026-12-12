@@ -100,7 +100,8 @@ function _cert_bound_normalize(m::UInt64, e::Int64)
 end
 
 """Enclose an exact rational in a 32-bit-mantissa binary upper bound."""
-function _cert_bound_rational_upper(value::Rational)
+function _cert_bound_rational_upper(value::_BigRational)
+  # The normalization shift can overflow even a small machine rational.
   value = abs(value)
   iszero(value) && return UInt64(0), Int64(0)
   n, d = numerator(value), denominator(value)
@@ -110,6 +111,7 @@ function _cert_bound_rational_upper(value::Rational)
 end
 
 function _CertBound(value::Rational)
+  value = _BigRational(value)
   m, e = _cert_bound_rational_upper(value)
   mi, ei = iszero(value) ? (UInt64(0), Int64(0)) : _cert_bound_rational_upper(inv(value))
   _CertBound(m, e, mi, ei)

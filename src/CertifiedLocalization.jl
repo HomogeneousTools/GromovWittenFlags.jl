@@ -43,7 +43,9 @@ function _cert_store(path, record, identity)
     write(io, _cert_record_text(stored))
     flush(io)
     close(io)
-    mv(temporary, path; force=true)
+    # Both files share a directory. Never unlink the last complete record
+    # or fall back to a partial copy if the filesystem rejects replacement.
+    Base.Filesystem.rename(temporary, path)
   finally
     isopen(io) && close(io)
     isfile(temporary) && rm(temporary)
@@ -113,8 +115,10 @@ end
 """Execute one bound or prime job, returning only primitive serializable values."""
 function _cert_job(job)
   started = time_ns()
+  # This preflight uses exact rationals. A singular seed cannot be fixed by
+  # trying more primes. Only poles in the modular computation are retryable.
+  context = _cert_context(job.spec, job.beta, job.seed)
   try
-    context = _cert_context(job.spec, job.beta, job.seed)
     record = if job.kind == :bound
       denominator = _cert_denominator_certificate(context.evaluation, job.beta)
       D = parse(BigInt, denominator["denominator_bound"])
@@ -227,6 +231,8 @@ function _cert_recover(records, denominator, upper)
     end
     modulus *= prime
   end
+  # Even a zero bound needs an accepted evaluation at each requested seed.
+  isempty(used) && return nothing
   values = _BigRational[]
   for i in eachindex(upper)
     lower = cld(-upper[i] - residue[i], modulus)

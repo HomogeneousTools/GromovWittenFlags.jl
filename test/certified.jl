@@ -5,6 +5,9 @@ import Nemo, TOML, Distributed
   boundvalue(x) = big(x.mantissa)*(big(2)//1)^x.exponent
   samples = [Q(0), Q(1), Q(-1), big(1)//3, big(-7)//15, big(123456789)//77,
     (big(1)<<200)//13, big(-3)//(big(1)<<240)]
+  for value in (typemax(Int)//3, typemin(Int)//1, 1//typemax(Int))
+    @test GWF._CertBound(value) == GWF._CertBound(Q(value))
+  end
   @test isbitstype(GWF._CertBound)
   @test sizeof(GWF._CertBound)==32
   for a in samples, b in samples
@@ -27,6 +30,8 @@ import Nemo, TOML, Distributed
   @test_throws ArgumentError GWF._cert_prime_type(big(1)<<32)
   # A fractional answer must remain fractional. No integrality rounding is used.
   records = [Dict("accepted"=>true, "prime"=>101, "residues"=>[76])]
+  rejected = [Dict("accepted" => false, "prime" => 101)]
+  @test GWF._cert_recover(rejected, big(1), [big(0)]) === nothing
   recovery = GWF._cert_recover(records, big(4), [big(1)])
   @test recovery.values == [1//4]
   @test GWF._cert_recover(records, big(4), [big(1000)]) === nothing
@@ -114,6 +119,17 @@ end
     @test result.values==[1]
     @test result.certificate["bound_reused"]
     @test result.certificate["reused_prime_jobs"]>=1
+  end
+  # A zero character forces a pole before reduction to any prime field.
+  spec = (; identity="pole-test", variety=X, weights=[[0, 0]], classes=[1], pairs=[(1, 1)])
+  job = (; kind=:prime, spec, beta=[1], seed=0, prime=101)
+  @test_throws GWF._LocalizationPole GWF._cert_job(job)
+  mktempdir() do directory
+    path = joinpath(directory, "record.toml")
+    GWF._cert_store(path, Dict("value" => 1), "id")
+    GWF._cert_store(path, Dict("value" => 2), "id")
+    @test GWF._cert_load(path, "id")["value"] == 2
+    @test readdir(directory) == ["record.toml"]
   end
   @test_throws ArgumentError certified_pair_invariants(X, classes, [(1, 1)], [0])
   @test_throws ArgumentError certified_pair_invariants(
