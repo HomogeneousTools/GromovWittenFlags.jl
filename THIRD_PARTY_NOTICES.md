@@ -18,7 +18,8 @@ are credited in [README.md](README.md) and [PROVENANCE.md](PROVENANCE.md).
 ## GKMtools.jl
 
 The free-tree iterator and canonical GKM-graph coloring iterator
-in `src/FreeTrees.jl` and `src/Colorings.jl` are adapted from `GKMtools.jl`, copyright (c) 2025
+in `src/FreeTrees.jl`, `src/Colorings.jl` and `test/support/ReferenceColorings.jl`
+are adapted from `GKMtools.jl`, copyright (c) 2025
 Daniel Holmes and Giosuè Muratore, and are used under the MIT License:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy

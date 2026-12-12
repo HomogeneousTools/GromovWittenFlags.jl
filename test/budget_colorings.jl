@@ -1,3 +1,28 @@
+"""
+    _color_tree!(minimum_class, tree, data, colors)
+
+Replace `tree.colors` with a borrowed reference to `colors`, fill its local
+edge-root indices, and overwrite `minimum_class` with the compact curve class
+when every cover degree is one. The caller owns the buffers; the coloring
+must remain valid and read-only while the tree is consumed. Structural arrays
+and cover degrees are untouched. Return `nothing`.
+"""
+function _color_tree!(minimum_class, tree::GWF._DecoratedTree, data::GWF._GWData, colors)
+  tree.colors = colors
+  fill!(minimum_class, 0)
+  for vertex in @view tree.order[2:end]
+    edge = tree.parent_edge[vertex]
+    parent_color = colors[tree.parent_vertex[vertex]]
+    root = data.edge_roots[parent_color][colors[vertex]]
+    tree.roots[edge] = root
+    curve = data.curve_classes[root]
+    for i in eachindex(minimum_class)
+      minimum_class[i] += curve[i]
+    end
+  end
+  nothing
+end
+
 # Retain the original, unpruned coloring iterator as a reference. Graph keys
 # and stabilizer orders come from AHU canonicalization, independently of the
 # production coloring-prefix comparisons and small-tree permutation orbits.
@@ -23,14 +48,14 @@ function decorated_signatures(data, levels, beta, root; pruned)
       tree = GWF._tree_workspace(shape)
       minimum_class = zeros(Int, length(beta))
       iterator = if iszero(root)
-        GWF._ColoringIterator(shape.levels, data.neighbors)
+        ReferenceColorings._ColoringIterator(shape.levels, data.neighbors)
       else
-        GWF._ColoringIterator(shape.levels, data.neighbors;
+        ReferenceColorings._ColoringIterator(shape.levels, data.neighbors;
           fixed_root=true, root_color=root)
       end
       for colors in iterator
-        GWF._color_tree!(minimum_class, tree, data, colors)
-        GWF._foreach_colored_degree(consume, tree, shape, data, beta, minimum_class;
+        _color_tree!(minimum_class, tree, data, colors)
+        GWF._foreach_colored_degree!(consume, tree, shape, data, beta, minimum_class;
           root=iszero(root) ? 0 : 1)
       end
     end

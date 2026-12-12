@@ -162,39 +162,14 @@ function _visit_degree_assignments!(f::F, curves, roots, current, remaining,
 end
 
 """
-    _color_tree!(minimum_class, tree, data, colors)
-
-Replace `tree.colors` with a borrowed reference to `colors`, fill its local
-edge-root indices, and overwrite `minimum_class` with the compact curve class
-when every cover degree is one. The caller owns the buffers; the coloring
-must remain valid and read-only while the tree is consumed. Structural arrays
-and cover degrees are untouched. Return `nothing`.
-"""
-function _color_tree!(minimum_class, tree::_DecoratedTree, data::_GWData, colors)
-  tree.colors = colors
-  fill!(minimum_class, 0)
-  for vertex in @view tree.order[2:end]
-    edge = tree.parent_edge[vertex]
-    parent_color = colors[tree.parent_vertex[vertex]]
-    root = data.edge_roots[parent_color][colors[vertex]]
-    tree.roots[edge] = root
-    curve = data.curve_classes[root]
-    for i in eachindex(minimum_class)
-      minimum_class[i] += curve[i]
-    end
-  end
-  nothing
-end
-
-"""
-    _foreach_colored_degree(f, tree, shape, data, beta, minimum_class; root=0)
+    _foreach_colored_degree!(f, tree, shape, data, beta, minimum_class; root=0)
 
 Decorate a fixed coloring by degree orbits and compute each stabilizer order.
 Small shapes use their cached permutation group; larger shapes use recursive
 canonical encodings. A distinguished root restricts automorphisms to those
 fixing that vertex. The all-unit case avoids allocating any orbit keys.
 """
-function _foreach_colored_degree(f::F, tree::_DecoratedTree, shape::_TreeShape,
+function _foreach_colored_degree!(f::F, tree::_DecoratedTree, shape::_TreeShape,
   data::_GWData, beta, minimum_class; root::Int=0) where {F}
   any(i -> minimum_class[i] > beta[i], eachindex(beta)) && return nothing
   preserving = if shape.automorphisms === nothing
@@ -245,8 +220,8 @@ function _foreach_unmarked_decorated_tree(f::F, data::_GWData, levels,
   beta::Vector{Int}) where {F}
   shape = _tree_shape(levels)
   tree = _tree_workspace(shape)
-  _foreach_budget_colors(tree, shape, data, beta) do current, minimum_class
-    _foreach_colored_degree(f, current, shape, data, beta, minimum_class)
+  _foreach_budget_colors!(tree, shape, data, beta) do current, minimum_class
+    _foreach_colored_degree!(f, current, shape, data, beta, minimum_class)
   end
   nothing
 end
@@ -310,8 +285,8 @@ function _foreach_rooted_decorated_tree(f::F, data::_GWData, levels,
   for rooted_levels in _rooted_level_sequences(_tree_shape(levels))
     shape = _tree_shape(rooted_levels)
     tree = _tree_workspace(shape)
-    _foreach_budget_colors(tree, shape, data, beta; root_color) do current, minimum_class
-      _foreach_colored_degree(f, current, shape, data, beta, minimum_class; root=1)
+    _foreach_budget_colors!(tree, shape, data, beta; root_color) do current, minimum_class
+      _foreach_colored_degree!(f, current, shape, data, beta, minimum_class; root=1)
     end
   end
   nothing

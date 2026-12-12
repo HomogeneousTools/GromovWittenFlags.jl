@@ -24,6 +24,7 @@ const QQ = Rational{BigInt}
   end
   include("schubert.jl")
   include("novikov.jl")
+  include("support/ReferenceColorings.jl")
   include("trees.jl")
   include("budget_colorings.jl")
   include("invariants.jl")

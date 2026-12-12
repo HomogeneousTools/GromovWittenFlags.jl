@@ -5,6 +5,7 @@ module GromovWittenBenchmarks
 
 using GromovWittenFlags
 using PartialFlagVarieties
+include("../test/support/ReferenceColorings.jl")
 
 """
 Warm a callable once, then print median time and allocated bytes from odd samples.
@@ -52,13 +53,28 @@ function curve_search_workload(; repetitions=10_000)
 end
 
 """Enumerate coloring orbits, consuming each owned vector without retaining the outputs."""
-function coloring_search_workload(levels, neighbors)
+function reference_coloring_workload(levels, neighbors)
   count = checksum = 0
-  for tree in levels, colors in GromovWittenFlags._ColoringIterator(tree, neighbors)
+  for tree in levels, colors in ReferenceColorings._ColoringIterator(tree, neighbors)
     count += 1
     checksum += sum(colors)
   end
   (; count, checksum)
+end
+
+"""Consume borrowed colorings from the production curve-budget search."""
+function coloring_search_workload(levels, data, beta)
+  count = Ref(0)
+  checksum = Ref(0)
+  for tree in levels
+    shape = GromovWittenFlags._tree_shape(tree)
+    workspace = GromovWittenFlags._tree_workspace(shape)
+    GromovWittenFlags._foreach_budget_colors!(workspace, shape, data, beta) do current, _
+      count[] += 1
+      checksum[] += sum(current.colors)
+    end
+  end
+  (; count=count[], checksum=checksum[])
 end
 
 """Run exact invariant, quantum-matrix, and enumeration workloads in a fixed order."""
@@ -74,8 +90,13 @@ function benchmarks()
   measure("degree search", () -> degree_search_workload(data); samples)
   measure("curve search", curve_search_workload; samples)
   levels = [tree for n in 2:8 for tree in GromovWittenFlags._FreeTreeIterator(n)]
-  neighbors = [[j for j in 1:4 if j != i] for i in 1:4]
-  measure("coloring search", () -> coloring_search_workload(levels, neighbors); samples)
+  # P³ has the complete four-vertex graph. Seven units admit every coloring.
+  colors = GromovWittenFlags._gw_data(projective_space(3))
+  reference = measure("reference coloring",
+    () -> reference_coloring_workload(levels, colors.neighbors); samples)
+  actual = measure("budget coloring",
+    () -> coloring_search_workload(levels, colors, [7]); samples)
+  actual == reference || error("coloring counts or checksums disagree")
   E =
     exterior_power(dual(universal_subbundle(grassmannian)), 2) +
     exterior_power(universal_quotient_bundle(grassmannian), 3) +

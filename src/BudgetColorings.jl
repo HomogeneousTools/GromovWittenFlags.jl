@@ -76,16 +76,16 @@ function _visit_budget_colors!(f::F, tree, data, beta, remaining, minimum_class,
 end
 
 """
-    _foreach_budget_colors(f, tree, shape, data, beta; root_color=0)
+    _foreach_budget_colors!(f, tree, shape, data, beta; root_color=0)
 
 Visit canonical colorings whose all-unit edge class fits `beta`. Identical
 sibling prefixes and the unmarked central flip use the same conventions as
-`_ColoringIterator`. A nonzero `root_color` fixes vertex one and disables the
+the reference iterator in `test/support`. A nonzero `root_color` fixes vertex one and disables the
 central flip. The callback borrows `tree` and the minimum class buffer; degree
 assignment and stabilizer computation remain the caller's responsibility.
 The supplied workspace is overwritten; `shape`, `data`, and `beta` are read-only.
 """
-function _foreach_budget_colors(f::F, tree, shape, data, beta;
+function _foreach_budget_colors!(f::F, tree, shape, data, beta;
   root_color::Int=0) where {F}
   comparisons = _budget_color_comparisons(shape.levels, tree.parent_vertex)
   neighbors = [

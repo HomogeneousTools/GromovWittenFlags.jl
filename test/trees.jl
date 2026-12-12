@@ -66,7 +66,7 @@
         brute, first(GWF._canonical_tree(adjacency, degrees, collect(assignment), marks))
       )
     end
-    colorings = collect(GWF._ColoringIterator(levels, neighbors))
+    colorings = collect(ReferenceColorings._ColoringIterator(levels, neighbors))
     canonical = [
       first(GWF._canonical_tree(adjacency, degrees, c, marks)) for c in colorings
     ]
@@ -95,7 +95,7 @@ end
         push!(brute,
           first(GWF._canonical_tree(adjacency, degrees, collect(assignment), marks)))
       end
-      iterator = GWF._ColoringIterator(levels, neighbors; fixed_root=true, root_color)
+      iterator = ReferenceColorings._ColoringIterator(levels, neighbors; fixed_root=true, root_color)
       colorings = collect(iterator)
       canonical = [
         first(GWF._canonical_tree(adjacency, degrees, colors, marks))
@@ -106,7 +106,7 @@ end
     end
   end
 
-  iterator = GWF._ColoringIterator([1, 2, 2], first(graphs))
+  iterator = ReferenceColorings._ColoringIterator([1, 2, 2], first(graphs))
   expected = collect(iterator)
   colors, state = iterate(iterator)
   @test colors !== state
