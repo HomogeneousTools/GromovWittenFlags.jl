@@ -255,9 +255,7 @@ function _cert_pair_block(data, classes, pairs, beta, weights, pool;
   checkpoint=nothing, torus_seeds=(0, 3), progress=nothing, max_primes=256)
   max_primes isa Integer && max_primes > 0 ||
     throw(ArgumentError("max_primes must be positive"))
-  seeds = Int.(collect(torus_seeds))
-  length(seeds) == 2 && length(unique(seeds)) == 2 && all(s -> 0 <= s < 32, seeds) ||
-    throw(ArgumentError("choose two distinct torus seeds in 0:31"))
+  seeds = _torus_seeds(torus_seeds)
   _vertex_bound(beta)
   all(iszero, beta) && throw(ArgumentError("certification requires positive curve degree"))
   source = _cert_source_identity()
@@ -360,11 +358,14 @@ end
 
 """
     certified_pair_invariants(X, classes, pairs, beta; bundle=nothing,
-        workers=0, checkpoint=nothing, torus_seeds=(0,3), max_primes=256)
+        workers=0, worker_heap_size=nothing, checkpoint=nothing,
+        torus_seeds=(0, 3), max_primes=256, progress=nothing)
 
 Compute exact dimension-zero two-point invariants of integral Schubert classes.
-`pairs` indexes `classes`. The result contains exact rational `values` and an
-arithmetic `certificate`. Formal graph-factor denominators and rigorous integer
+Each pair contains two one-based indices into `classes`. Supply a nonempty
+collection and a nonzero curve class. The result contains a
+`Vector{Rational{BigInt}}` named `values` in pair order, including duplicates,
+and a dictionary named `certificate`. Formal graph-factor denominators and rigorous integer
 magnitude bounds make CRT recovery deterministic; integrality is never assumed.
 
 `workers` is a number of owned local Distributed processes, or existing worker
@@ -373,7 +374,19 @@ Completed prime jobs and bounds are atomically checkpointed as checksummed TOML.
 Source, dependency, model, insertion, degree and torus identities must agree on
 resume. One coordinator should own a checkpoint directory. Failed jobs leave
 completed checkpoints usable. The two distinct exact torus specializations
-must be nonsingular; select other seeds if a torus preflight reports a pole.
+must be nonsingular. Select other seeds if a torus preflight reports a pole.
+The prime budget counts distinct primes tried, including rejected primes.
+If supplied, `progress` receives named tuples for the bound and new prime jobs.
+
+# Examples
+```jldoctest
+julia> X = projective_space(2);
+
+julia> block = certified_pair_invariants(X, [point_class(X)], [(1, 1)], [1]);
+
+julia> only(block.values)
+1//1
+```
 """
 function certified_pair_invariants(X::PartialFlagVariety, classes, pairs, beta;
   bundle=nothing, workers=0, worker_heap_size=nothing, checkpoint=nothing,
@@ -381,15 +394,24 @@ function certified_pair_invariants(X::PartialFlagVariety, classes, pairs, beta;
   data = _gw_data(X)
   dim, c, weights = _complete_intersection_data(data, bundle)
   normalized = _normalize_beta(data, beta)
-  indices = [_class_index(data, s) for s in classes]
+  indices = Int[_class_index(data, s) for s in classes]
   required = Base.Checked.checked_add(dim - 1, _curve_degree(c, normalized))
-  all(p -> length(p) == 2 && all(i -> 1 <= i <= length(indices), p), pairs) ||
-    throw(ArgumentError("pairs must index the supplied classes"))
-  all(p -> sum(data.codimensions[indices[i]] for i in p) == required, pairs) ||
-    throw(ArgumentError("insertions must have dimension-zero virtual degree"))
-  isempty(pairs) && throw(ArgumentError("at least one insertion pair is required"))
+  # Consume a possibly single-pass iterator exactly once. Keep duplicate pairs
+  # and their order, since both determine the certificate and the output vector.
+  normalized_pairs = NTuple{2,Int}[]
+  for pair in pairs
+    pair isa Union{Tuple,AbstractVector,Pair} && length(pair) == 2 &&
+    all(i -> i isa Integer && 1 <= i <= length(indices), pair) ||
+      throw(ArgumentError("pairs must index the supplied classes"))
+    i, j = pair
+    data.codimensions[indices[i]] + data.codimensions[indices[j]] == required ||
+      throw(ArgumentError("insertions must have dimension-zero virtual degree"))
+    push!(normalized_pairs, (i, j))
+  end
+  isempty(normalized_pairs) &&
+    throw(ArgumentError("at least one insertion pair is required"))
   _cert_with_pool(workers; worker_heap_size) do pool
-    _cert_pair_block(data, indices, Tuple{Int,Int}.(pairs), normalized, weights, pool;
+    _cert_pair_block(data, indices, normalized_pairs, normalized, weights, pool;
       checkpoint, torus_seeds, progress, max_primes)
   end
 end

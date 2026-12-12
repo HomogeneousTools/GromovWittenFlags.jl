@@ -9,6 +9,9 @@
   @test value == [1, 1]
   @test eltype(value) == QQ
   @test equivariant_flag_integral((_, s) -> only(s), X; classes=[point_class(X)]) == 1
+  for seeds in ((1.0, 2), (1, 1), (-1, 1), (0, 32), (1,))
+    @test_throws ArgumentError equivariant_flag_integral((_, _) -> 0, X; torus_seeds=seeds)
+  end
   for bad in (0.0, 1//0, [0.0], [1//0])
     @test_throws ArgumentError equivariant_flag_integral((_, _) -> bad, X)
   end

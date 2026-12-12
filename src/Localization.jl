@@ -63,6 +63,14 @@ function _root_value(coefficients, point)
   value
 end
 
+"""Return an owned pair of distinct integer seeds for explicit torus evaluations."""
+function _torus_seeds(seeds)
+  seeds isa Union{Tuple,AbstractVector} && length(seeds) == 2 &&
+  all(s -> s isa Integer && 0 <= s < 32, seeds) && first(seeds) != last(seeds) ||
+    throw(ArgumentError("choose two distinct integer torus seeds in 0:31"))
+  collect(Int, seeds)
+end
+
 """
     _gw_evaluation(data, seed, T=Rational{BigInt}; weights=nothing)
 

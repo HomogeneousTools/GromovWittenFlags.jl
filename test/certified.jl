@@ -119,7 +119,16 @@ end
   @test_throws ArgumentError certified_pair_invariants(
     X, classes, [(1, 1)], [1]; max_primes=0
   )
-  @test_throws ArgumentError certified_pair_invariants(X, classes, [(1, 2)], [1])
+  for bad in ([(1, 2)], [(1.0, 1)], [(1,)], [1], [])
+    @test_throws ArgumentError certified_pair_invariants(X, classes, bad, [1])
+  end
+  pairs = Iterators.Stateful([(1, 1), (1, 1)])
+  @test certified_pair_invariants(X, classes, pairs, [1]).values == [1, 1]
+  @test_throws ArgumentError small_quantum_multiplication(X; torus_seeds=(2, 3))
+  @test_throws ArgumentError small_quantum_multiplication(X;
+    arithmetic=:certified, betas=[[0]], max_primes=0)
+  @test_throws ArgumentError small_quantum_multiplication(X;
+    arithmetic=:certified, betas=[[0]], torus_seeds=(1, 1))
   reference = small_quantum_multiplication(projective_space(1); algorithm=:branches)
   certified = small_quantum_multiplication(projective_space(1); arithmetic=:certified)
   @test certified.matrix == reference.matrix

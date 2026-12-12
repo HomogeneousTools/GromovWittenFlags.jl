@@ -154,8 +154,10 @@ function fano_curve_classes(X::PartialFlagVariety; bundle=nothing)
 end
 
 """
-    small_quantum_multiplication(X; bundle=nothing, betas=nothing)
-    small_quantum_multiplication(Z::ZeroLocus; betas=nothing)
+    small_quantum_multiplication(X; bundle=nothing, betas=nothing,
+        algorithm=:trees, progress=nothing, arithmetic=:rational, workers=0,
+        worker_heap_size=nothing, checkpoint=nothing, torus_seeds=(0, 3), max_primes=256)
+    small_quantum_multiplication(Z::ZeroLocus; betas=nothing, kwargs...)
 
 Compute the flag-ambient projection of small quantum multiplication by the
 target's first Chern class. Return a named tuple with these fields:
@@ -220,8 +222,15 @@ function _small_quantum_multiplication(data::_GWData, bundle, betas;
   arithmetic in (:rational, :certified) ||
     throw(ArgumentError("unknown arithmetic: $arithmetic"))
   if arithmetic == :rational
-    (workers == 0 && checkpoint === nothing) ||
-      throw(ArgumentError("workers and checkpoints require arithmetic=:certified"))
+    (
+      workers == 0 && checkpoint === nothing && worker_heap_size === nothing &&
+      torus_seeds == (0, 3) && max_primes == 256
+    ) ||
+      throw(
+        ArgumentError(
+          "worker, checkpoint, seed and prime options require arithmetic=:certified"
+        ),
+      )
   end
   dim, c, weights = _complete_intersection_data(data, bundle)
   beta_list = if betas === nothing
@@ -230,7 +239,10 @@ function _small_quantum_multiplication(data::_GWData, bundle, betas;
     unique([_normalize_beta(data, beta) for beta in betas])
   end
   if arithmetic == :certified
-    certificates = Any[]
+    torus_seeds = _torus_seeds(torus_seeds)
+    max_primes isa Integer && max_primes > 0 ||
+      throw(ArgumentError("max_primes must be positive"))
+    certificates = Dict{String,Any}[]
     result = _cert_with_pool(workers; worker_heap_size) do pool
       pair_evaluator =
         (classes, pairs, beta) -> begin

@@ -24,9 +24,7 @@ julia> equivariant_flag_integral(X; bundles=(line_bundle(X, 1),)) do fibers, _
 """
 function equivariant_flag_integral(integrand, X::PartialFlagVariety;
   bundles=(), classes=(), torus_seeds=(0, 3))
-  seeds = Int.(collect(torus_seeds))
-  length(seeds) == 2 && length(unique(seeds)) == 2 && all(s -> 0 <= s < 32, seeds) ||
-    throw(ArgumentError("choose two distinct torus seeds in 0:31"))
+  seeds = _torus_seeds(torus_seeds)
   data = _gw_data(X)
   all(E -> E isa CompletelyReducibleBundle && variety(E) == X, bundles) ||
     throw(ArgumentError("all bundles must belong to the supplied flag variety"))
