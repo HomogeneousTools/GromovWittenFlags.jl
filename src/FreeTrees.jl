@@ -5,7 +5,9 @@
     _FreeTreeIterator(n)
 
 Enumerate one preorder depth sequence for every unrooted tree on `n` vertices
-using the Wright–Richmond–Odlyzko–McKay successor algorithm. Each yielded
+using the successor algorithm of Wright, Richmond, Odlyzko and McKay,
+[*Constant Time Generation of Free Trees*](https://users.cecs.anu.edu.au/~bdm/papers/ConstantTimeTrees.pdf)
+(SIAM J. Comput. 15, 1986). Each yielded
 vector is owned by the caller; the mutable successor state never aliases it.
 Depth one is the root, and edge parents are the last preceding vertices one
 level closer to the root. See the retained GKMtools notice for provenance.

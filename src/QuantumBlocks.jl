@@ -105,7 +105,7 @@ end
 
 """
 Preflight poles and compare a complete two-point block at two exact FLINT torus
-points. Return a matrix of `Rational{BigInt}` coefficients for quantum assembly.
+points. Return a `Vector{Rational{BigInt}}` in the input order of `pairs`.
 """
 function _checked_pair_block(data::_GWData, classes, pairs, beta, weights;
   algorithm=:trees, progress=nothing)
