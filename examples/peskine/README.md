@@ -4,7 +4,18 @@ This example supplies the geometry to the general package engine; the engine
 contains no Peskine model switch. It is intended as an executable research
 case and a reproducibility checkpoint for later optimizations.
 
-From the package root, with its dependencies installed:
+For a local check, run the following command from the package root.
+
+```sh
+julia --project=. --check-bounds=yes examples/peskine/check_classical.jl
+```
+
+It rebuilds the classical matrix and pairing in a temporary directory, then
+reads the archived positive-degree blocks to check the cyclic algebra at
+`q = 1`. It skips positive-degree localization, the line computations and
+the assignment of primitive actions.
+
+To regenerate and verify the full computation, run
 
 ```sh
 julia --project=. examples/peskine/compute.jl OUTPUT_DIRECTORY 4
