@@ -70,17 +70,6 @@ end
   @test size(certified.matrix) == (3, 3)
 end
 
-@testset "Cyclic quantum algebra" begin
-  A = [0 0; 1 0]
-  algebra = cyclic_quantum_algebra(A, [1, 0]; metric=[0 1; 1 0])
-  @test string(algebra.characteristic_polynomial)=="t^2"
-  @test algebra.krylov_determinant==1
-  @test length(algebra.blocks)==1
-  @test only(algebra.blocks).dimension==2
-  @test Matrix(algebra.multiplication_operators[2])==A
-  @test_throws ArgumentError cyclic_quantum_algebra([1 0; 0 1], [1, 0])
-end
-
 @testset "Certified localization, resume, interruption and identity checks" begin
   X = projective_space(2)
   classes = [point_class(X)]

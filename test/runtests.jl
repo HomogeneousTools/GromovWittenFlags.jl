@@ -34,6 +34,7 @@ const QQ = Rational{BigInt}
   include("branch_localization.jl")
   include("certified.jl")
   include("classical_integration.jl")
+  include("cyclic_algebra.jl")
   include("classical_compression.jl")
   include("quantum.jl")
   include("monodromy.jl")

@@ -13,24 +13,52 @@ end
     cyclic_quantum_algebra(operator, unit; metric=nothing)
 
 Recover an exact commutative algebra from multiplication by a cyclic element.
-Inputs are a rational matrix at a specified Novikov specialization and its unit
-vector. Return the characteristic/minimal polynomial, Krylov determinant, all
-multiplication operators, and rational primary projectors. Reject a noncyclic
-unit. Check associativity, commutativity, projector identities, and, when supplied,
-Frobenius self-adjointness. This computes spectral algebra data, not geometric
-Hodge-atom hypotheses or genericity of big quantum deformations.
+Give a nonempty square rational matrix at a specified Novikov specialization
+and the coordinates of the unit in the same basis. Its Krylov columns must
+be independent. A noncyclic unit raises `ArgumentError`.
+
+The returned named tuple contains `characteristic_polynomial` and
+`minimal_polynomial` (equal by cyclicity), `krylov_determinant`,
+`multiplication_operators` in basis order, and `blocks`. Each block gives
+an irreducible rational `factor`, its `exponent`, the primary `dimension`,
+the `projector_polynomial`, its matrix `projector` and the projected
+`local_unit`. Polynomials and matrices use Nemo's exact rational arithmetic.
+
+The function checks associativity, commutativity, projector identities and,
+when a metric is supplied, self-adjointness for that pairing. Geometric
+interpretation requires that the computed sector be closed under multiplication.
+
+# Examples
+```jldoctest
+julia> result = small_quantum_multiplication(projective_space(1));
+
+julia> A = evaluate.(result.matrix);
+
+julia> algebra = cyclic_quantum_algebra(A, [1, 0]; metric=result.metric);
+
+julia> sort([b.dimension for b in algebra.blocks]) == [1, 1]
+true
+```
 """
 function cyclic_quantum_algebra(
   operator::AbstractMatrix, unit::AbstractVector; metric=nothing
 )
   n, m = size(operator)
   n == m == length(unit) || throw(DimensionMismatch("operator and unit"))
+  n > 0 || throw(ArgumentError("the operator must be nonempty"))
+  metric === nothing || size(metric) == (n, n) ||
+    throw(DimensionMismatch("operator and metric"))
   A = Nemo.matrix(Nemo.QQ, operator)
   e = Nemo.matrix(Nemo.QQ, reshape(unit, n, 1))
   identity = Nemo.identity_matrix(Nemo.QQ, n)
   zero = Nemo.zero_matrix(Nemo.QQ, n, n)
-  columns = [A^k * e for k in 0:(n - 1)]
-  K = reduce(hcat, columns)
+  # Every basis operator is a linear combination of the same n powers.
+  # Build them once by successive multiplication, including A⁰ for the unit.
+  powers = [identity]
+  for _ in 2:n
+    push!(powers, last(powers) * A)
+  end
+  K = reduce(hcat, [power * e for power in powers])
   determinant = Nemo.det(K)
   iszero(determinant) && throw(ArgumentError("the supplied unit is not cyclic"))
   inverse = inv(K)
@@ -39,8 +67,8 @@ function cyclic_quantum_algebra(
   operators = map(1:n) do i
     column = inverse[:, i:i]
     B = zero
-    for k in 0:(n - 1)
-      B += column[k + 1, 1] * A^k
+    for k in eachindex(powers)
+      B += column[k, 1] * powers[k]
     end
     B * e == identity[:, i:i] || error("cyclic unit check failed")
     B
@@ -55,8 +83,7 @@ function cyclic_quantum_algebra(
     G = Nemo.matrix(Nemo.QQ, metric)
     all(B -> transpose(B)*G == G*B, operators) || error("Frobenius pairing check failed")
   end
-  blocks = Any[]
-  for (factor, exponent) in Nemo.factor(polynomial)
+  blocks = map(collect(Nemo.factor(polynomial))) do (factor, exponent)
     primary = factor^exponent
     quotient = Nemo.divexact(polynomial, primary)
     inverse_polynomial = Nemo.invmod(quotient, primary)
@@ -64,11 +91,8 @@ function cyclic_quantum_algebra(
     projector = _cert_matrix_polynomial(projector_polynomial, A)
     projector^2 == projector || error("invalid primary projector")
     Nemo.rank(projector) == Nemo.degree(primary) || error("invalid primary rank")
-    push!(
-      blocks,
-      (; factor, exponent, dimension=Nemo.degree(primary),
-        projector_polynomial, projector, local_unit=projector*e),
-    )
+    (; factor, exponent, dimension=Nemo.degree(primary),
+      projector_polynomial, projector, local_unit=projector*e)
   end
   sum((b.projector for b in blocks); init=zero) == identity ||
     error("incomplete projectors")
