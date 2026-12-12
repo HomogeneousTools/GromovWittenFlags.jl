@@ -142,6 +142,12 @@ function run_case(backend, input_path, output)
   Base.invokelatest(measure_case, engine, backend, input, output, source_hash)
 end
 
+"""Read the current compact Chern degrees or project the archived engine's full weight."""
+function compact_degrees(X, coordinates)
+  length(coordinates) == PFV.picard_rank(X) && return coordinates
+  Int[coordinates[node] for node in PFV.marked_nodes(X)]
+end
+
 """Construct one target, measure its full matrix, and save exact reproducible outputs."""
 function measure_case(engine, backend, input, output, source_hash)
   BLAS.set_num_threads(1)
@@ -157,9 +163,9 @@ function measure_case(engine, backend, input, output, source_hash)
     _, betas = engine.fano_curve_classes(Z)
     @assert betas == input["betas"]
     data = engine._gw_data(X)
-    dim, c_full, _ = engine._complete_intersection_data(data, PFV.defining_bundle(Z))
+    dim, coordinates, _ = engine._complete_intersection_data(data, PFV.defining_bundle(Z))
     @assert dim == 4
-    c = Int[c_full[i] for i in PFV.marked_nodes(X)]
+    c = compact_degrees(X, coordinates)
     @assert c == input["anticanonical_coordinates"]
   end
   warmup_enabled = get(input, "warmup", true)

@@ -6,8 +6,8 @@
     (P3, [1], line_bundle(P3, 3)))
   for (X, beta, bundle) in examples
     data = GWF._gw_data(X)
-    dim, c_full, weights = GWF._complete_intersection_data(data, bundle)
-    c = [c_full[node] for node in marked_nodes(X)]
+    dim, c, weights = GWF._complete_intersection_data(data, bundle)
+    @test length(c) == length(beta) == picard_rank(X)
     expected_degree = dim - 1 + sum(c .* beta)
     classes = collect(eachindex(data.representatives))
     # Only top-degree insertions give scalar, torus-independent integrals.

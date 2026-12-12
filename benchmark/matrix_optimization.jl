@@ -53,8 +53,10 @@ function run_case(record; warm=false)
   _, betas = fano_curve_classes(Z)
   reference = record["reference"]
   betas == reference["betas"] || error("curve classes changed: $label")
-  _, c_full, _ = GromovWittenFlags._complete_intersection_data(data, defining_bundle(Z))
-  c = [c_full[node] for node in marked_nodes(X)]
+  _, coordinates, _ = GromovWittenFlags._complete_intersection_data(
+    data, defining_bundle(Z)
+  )
+  c = HPCComparison.compact_degrees(X, coordinates)
   c == reference["anticanonical_coordinates"] || error("first Chern class changed")
   rows = Any[]
   for sample in 1:(warm ? 2 : 1)
