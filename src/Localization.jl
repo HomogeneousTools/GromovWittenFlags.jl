@@ -440,13 +440,6 @@ function _edge_product(evaluation::_GWEvaluation{D,T}, tree::_DecoratedTree) whe
   factor
 end
 
-"""Complete unmarked graph contribution; `mark_weights` is overwritten up to the vertex count."""
-function _flag_tree_unmarked_factor!(
-  mark_weights, evaluation::_GWEvaluation, tree::_DecoratedTree
-)
-  _vertex_product!(mark_weights, evaluation, tree) * _edge_product(evaluation, tree)
-end
-
 """Classical intersection integral at one torus point, including the optional Euler twist."""
 function _degree_zero_invariant(evaluation::_GWEvaluation{D,T}, classes) where {D,T}
   total = zero(T)

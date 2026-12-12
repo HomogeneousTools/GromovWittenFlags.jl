@@ -1,3 +1,10 @@
+"""Complete unmarked graph contribution; `mark_weights` is overwritten up to the vertex count."""
+function _flag_tree_unmarked_factor!(
+  mark_weights, evaluation::GWF._GWEvaluation, tree::GWF._DecoratedTree
+)
+  GWF._vertex_product!(mark_weights, evaluation, tree) * GWF._edge_product(evaluation, tree)
+end
+
 # Literal reduced-subword enumeration is deliberately separate from the
 # production automaton: it makes no use of weak-order states or transitions.
 function subword_restriction(evaluation, class_index, color)
@@ -24,7 +31,7 @@ function marked_orbit_invariant(evaluation, classes, beta)
   for n in 2:(sum(beta) + 1), levels in GWF._FreeTreeIterator(n)
     GWF._foreach_unmarked_decorated_tree(evaluation.data, levels, beta) do tree
       mark_weights = zeros(QQ, n)
-      base = GWF._flag_tree_unmarked_factor!(mark_weights, evaluation, tree)
+      base = _flag_tree_unmarked_factor!(mark_weights, evaluation, tree)
       seen = Set{Tuple}()
       for positions in Iterators.product(ntuple(_ -> 1:n, length(classes))...)
         marks = [Int[] for _ in 1:n]
@@ -103,10 +110,10 @@ end
   tree = GWF._tree_workspace(GWF._tree_shape([1, 2]))
   tree.colors .= [1, 2]
   tree.roots .= [1]
-  @test GWF._flag_tree_unmarked_factor!(zeros(QQ, 2), evaluation, tree) == 1
+  @test _flag_tree_unmarked_factor!(zeros(QQ, 2), evaluation, tree) == 1
   tree.degrees .= [2]
   alpha = evaluation.root_values[1, data.nonparabolic_indices[1]]
-  @test GWF._flag_tree_unmarked_factor!(zeros(QQ, 2), evaluation, tree) ==
+  @test _flag_tree_unmarked_factor!(zeros(QQ, 2), evaluation, tree) ==
     -1 / (2 * alpha^2)
 end
 
