@@ -11,7 +11,7 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [compat]
 GKMtools = "1.0"
-GromovWittenFlags = "0.1"
+GromovWittenFlags = "1"
 Oscar = "1.8.2"
 PartialFlagVarieties = "0.4"
 Semisimple = "1.3"

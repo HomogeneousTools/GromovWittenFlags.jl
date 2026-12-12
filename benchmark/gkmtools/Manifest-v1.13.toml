@@ -2,7 +2,7 @@
 
 julia_version = "1.13.0"
 manifest_format = "2.1"
-project_hash = "a72ca486e33cb02792357b11a7a24e0905c010ab"
+project_hash = "c3939216394673c6fe31c701b5d8ef0795d4289d"
 
 [[deps.ASL_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -447,10 +447,10 @@ version = "1.15.0"
     SharedArrays = "1a1011a3-84de-559e-8e89-a11a2f7dc383"
 
 [[deps.GromovWittenFlags]]
-deps = ["Combinatorics", "LinearAlgebra", "PartialFlagVarieties", "Semisimple", "StaticArrays"]
+deps = ["Combinatorics", "Distributed", "LinearAlgebra", "Nemo", "PartialFlagVarieties", "SHA", "Semisimple", "Serialization", "StaticArrays", "TOML"]
 path = "../.."
 uuid = "75140638-72e8-41f4-b57a-a4f42873b3ff"
-version = "0.1.0"
+version = "1.0.0"
 
 [[deps.Hecke]]
 deps = ["AbstractAlgebra", "Artifacts", "Dates", "Distributed", "FLINT_jll", "LinearAlgebra", "Nemo", "Pkg", "Printf", "Random", "RandomExtensions", "SparseArrays"]
