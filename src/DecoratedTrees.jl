@@ -167,30 +167,30 @@ end
 Decorate a fixed coloring by degree orbits and compute each stabilizer order.
 Small shapes use their cached permutation group; larger shapes use recursive
 canonical encodings. A distinguished root restricts automorphisms to those
-fixing that vertex. The all-unit case avoids allocating any orbit keys.
+fixing that vertex. The callback borrows `tree`, whose degrees and automorphism
+order are overwritten for each orbit. Return `nothing`.
 """
 function _foreach_colored_degree!(f::F, tree::_DecoratedTree, shape::_TreeShape,
   data::_GWData, beta, minimum_class; root::Int=0) where {F}
   any(i -> minimum_class[i] > beta[i], eachindex(beta)) && return nothing
-  preserving = if shape.automorphisms === nothing
-    nothing
-  else
-    _color_automorphisms(shape.automorphisms, tree.colors; root)
-  end
-  marks = preserving === nothing ? [Int[] for _ in tree.colors] : nothing
+  group = shape.automorphisms
+  marks = group === nothing ? [Int[] for _ in tree.colors] : nothing
   if !iszero(root) && marks !== nothing
     push!(marks[root], 1)
   end
   if minimum_class == beta
     fill!(tree.degrees, 1)
-    tree.automorphisms = if preserving === nothing
+    # Unit covers have no extra decorations. Only the order of the color
+    # stabilizer is needed, so avoid materializing it for every coloring.
+    tree.automorphisms = if group === nothing
       last(_canonical_tree(tree.adjacency, tree.degrees, tree.colors, marks))
     else
-      length(preserving)
+      count(a -> _preserves_colors(a, tree.colors, root), group)
     end
     f(tree)
     return nothing
   end
+  preserving = group === nothing ? nothing : _color_automorphisms(group, tree.colors; root)
   seen = Set{Tuple}()
   _foreach_degree_assignment(data, tree.roots, beta) do degrees
     key, aut = if preserving === nothing

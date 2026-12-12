@@ -67,12 +67,16 @@ function _tree_automorphisms(levels::Vector{Int}, edges::Vector{NTuple{2,Int}})
   end
 end
 
+"""Test whether a permutation fixes the coloring and any distinguished root."""
+function _preserves_colors(automorphism, colors, root)
+  vertices = automorphism.vertices
+  (iszero(root) || vertices[root] == root) &&
+    all(colors[v] == colors[vertices[v]] for v in eachindex(colors))
+end
+
 """Restrict an uncolored automorphism group to those preserving colors and an optional root mark."""
 function _color_automorphisms(automorphisms, colors; root::Int=0)
-  filter(automorphisms) do automorphism
-    (iszero(root) || automorphism.vertices[root] == root) &&
-      all(colors[v] == colors[automorphism.vertices[v]] for v in eachindex(colors))
-  end
+  filter(a -> _preserves_colors(a, colors, root), automorphisms)
 end
 
 """
