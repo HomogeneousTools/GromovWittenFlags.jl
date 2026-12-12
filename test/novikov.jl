@@ -9,6 +9,17 @@
   @test zero(p) + p == p
   @test p + q == q + p
   @test p * q == q * p
+  @test p + 1 == 1 + p == p + one(P)
+  @test 1//3 - p == -(p - 1//3)
+  @test p^0 == one(P)
+  @test p^2 == p * p
+  @test (p + q)^3 == p^3 + 3p^2 * q + 3p * q^2 + q^3
+  @test_throws DomainError p^(-1)
+  @test_throws ArgumentError p + 1//0
+  A = [p 0; 1//2 q]
+  @test A isa Matrix{P}
+  @test copy(transpose(A)) == copy(adjoint(A)) == P[p 1//2; 0 q]
+  @test evaluate.(A * A) == evaluate.(A)^2
   @test evaluate(p, [2, 3]) == 1
   @test evaluate(p + q, [2, 3]) == 11//2
   @test evaluate(p * q, [2, 3]) == 9//2

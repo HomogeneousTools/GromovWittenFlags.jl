@@ -12,8 +12,10 @@ exponents are combined and zero coefficients are removed.
 The empty constructor is zero. Tuple and vector keys use iteration order for
 the variables, and exponents must fit in `Int`.
 
-Arithmetic supports addition, subtraction, polynomial multiplication, and
-exact scalar multiplication. Different variable counts belong to different
+Arithmetic supports addition, subtraction, multiplication and nonnegative
+integer powers. Integer and rational scalars promote to constant polynomials.
+Transpose and adjoint fix each polynomial, so both work on matrices of
+Novikov coefficients. Different variable counts belong to different
 polynomial rings. Treat the stored `terms` dictionary as read-only; construct
 a new polynomial to normalize an edited dictionary. Matrix entries returned
 by [`small_quantum_multiplication`](@ref) have independent dictionaries.
@@ -29,6 +31,9 @@ julia> evaluate(p, (2, 3))
 
 julia> iszero(p - p)
 true
+
+julia> evaluate((p + 1)^2, (2, 3))
+4//1
 ```
 """
 struct NovikovPolynomial{R}
@@ -111,6 +116,12 @@ Base.one(::Type{NovikovPolynomial{R}}) where {R} = NovikovPolynomial{R}(1)
 Base.one(::NovikovPolynomial{R}) where {R} = one(NovikovPolynomial{R})
 Base.iszero(p::NovikovPolynomial) = isempty(p.terms)
 Base.broadcastable(p::NovikovPolynomial) = Ref(p)
+Base.transpose(p::NovikovPolynomial) = p
+Base.adjoint(p::NovikovPolynomial) = p
+Base.convert(::Type{NovikovPolynomial{R}}, c::Union{Integer,Rational}) where {R} =
+  NovikovPolynomial{R}(c)
+Base.promote_rule(::Type{NovikovPolynomial{R}}, ::Type{<:Union{Integer,Rational}}) where {R} =
+  NovikovPolynomial{R}
 Base.:(==)(a::NovikovPolynomial{R}, b::NovikovPolynomial{R}) where {R} = a.terms == b.terms
 Base.:(==)(::NovikovPolynomial, ::NovikovPolynomial) = false
 Base.isequal(a::NovikovPolynomial{R}, b::NovikovPolynomial{R}) where {R} =
@@ -143,6 +154,18 @@ Base.:+(a::NovikovPolynomial{R}, b::NovikovPolynomial{R}) where {R} =
 Base.:-(a::NovikovPolynomial{R}, b::NovikovPolynomial{R}) where {R} =
   _combine_novikov(a, b, -1)
 Base.:-(p::NovikovPolynomial) = -1 * p
+Base.:+(p::NovikovPolynomial, c::Union{Integer,Rational}) = p + typeof(p)(c)
+Base.:+(c::Union{Integer,Rational}, p::NovikovPolynomial) = p + c
+Base.:-(p::NovikovPolynomial, c::Union{Integer,Rational}) = p - typeof(p)(c)
+Base.:-(c::Union{Integer,Rational}, p::NovikovPolynomial) = typeof(p)(c) - p
+
+# Route negative literals through the same domain check as runtime exponents.
+Base.literal_pow(::typeof(^), p::NovikovPolynomial, ::Val{N}) where {N} = p^N
+
+function Base.:^(p::NovikovPolynomial, n::Integer)
+  n >= 0 || throw(DomainError(n, "Novikov powers must be nonnegative"))
+  Base.power_by_squaring(p, n)
+end
 
 function Base.:*(coefficient::Union{Integer,Rational}, p::NovikovPolynomial{R}) where {R}
   isfinite(coefficient) || throw(ArgumentError("Novikov coefficients must be finite"))
