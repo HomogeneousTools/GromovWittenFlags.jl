@@ -19,8 +19,10 @@ function contributions(data, weights, index)
   for n in 2:length(marks), levels in GWF._FreeTreeIterator(n)
     GWF._foreach_unmarked_decorated_tree(data, levels, beta) do tree
       vertex = GWF._vertex_product!(marks, evaluation, tree)
-      insertion = sum(marks[v] * restrictions[tree.colors[v], 1] for v in eachindex(tree.colors))
-      iszero(insertion) && return
+      insertion = sum(
+        marks[v] * restrictions[tree.colors[v], 1] for v in eachindex(tree.colors)
+      )
+      iszero(insertion) && return nothing
       term = vertex * GWF._edge_product(evaluation, tree) * insertion^2
       iszero(term) || push!(terms, term)
     end
@@ -47,13 +49,15 @@ end
 
 function main()
   X = Gr(3, 7)
-  E = exterior_power(dual(universal_subbundle(X)), 2) +
-      exterior_power(universal_quotient_bundle(X), 3) + line_bundle(X, 1)
+  E =
+    exterior_power(dual(universal_subbundle(X)), 2) +
+    exterior_power(universal_quotient_bundle(X), 3) + line_bundle(X, 1)
   data = GWF._gw_data(X)
   index = findfirst(==(3), data.codimensions)
   terms = contributions(data, GWF._bundle_weights(E), index)
   isempty(terms) && error("empty reference stream")
-  compare(terms) == compare(Rational{BigInt}.(terms)) || error("arithmetic backends disagree")
+  compare(terms) == compare(Rational{BigInt}.(terms)) ||
+    error("arithmetic backends disagree")
 end
 
 end

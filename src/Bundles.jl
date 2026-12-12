@@ -42,7 +42,8 @@ instead carries an explicit geometric convexity certificate for the actual
 bundle represented by the supplied K-class.
 """
 function _complete_intersection_data(data::_GWData{DT,R}, E) where {DT,R}
-  E === nothing && return (dimension(data.variety), anticanonical_degrees(data.variety), nothing)
+  E === nothing &&
+    return (dimension(data.variety), anticanonical_degrees(data.variety), nothing)
   certified = E isa ConvexEulerTwist
   certified && (E = E.graded)
   E isa CompletelyReducibleBundle || throw(

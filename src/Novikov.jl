@@ -120,7 +120,9 @@ Base.transpose(p::NovikovPolynomial) = p
 Base.adjoint(p::NovikovPolynomial) = p
 Base.convert(::Type{NovikovPolynomial{R}}, c::Union{Integer,Rational}) where {R} =
   NovikovPolynomial{R}(c)
-Base.promote_rule(::Type{NovikovPolynomial{R}}, ::Type{<:Union{Integer,Rational}}) where {R} =
+Base.promote_rule(
+  ::Type{NovikovPolynomial{R}}, ::Type{<:Union{Integer,Rational}}
+) where {R} =
   NovikovPolynomial{R}
 Base.:(==)(a::NovikovPolynomial{R}, b::NovikovPolynomial{R}) where {R} = a.terms == b.terms
 Base.:(==)(::NovikovPolynomial, ::NovikovPolynomial) = false

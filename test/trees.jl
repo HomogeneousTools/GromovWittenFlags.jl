@@ -95,7 +95,9 @@ end
         push!(brute,
           first(GWF._canonical_tree(adjacency, degrees, collect(assignment), marks)))
       end
-      iterator = ReferenceColorings._ColoringIterator(levels, neighbors; fixed_root=true, root_color)
+      iterator = ReferenceColorings._ColoringIterator(
+        levels, neighbors; fixed_root=true, root_color
+      )
       colorings = collect(iterator)
       canonical = [
         first(GWF._canonical_tree(adjacency, degrees, colors, marks))
