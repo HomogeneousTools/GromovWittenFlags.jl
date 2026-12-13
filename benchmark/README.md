@@ -104,3 +104,26 @@ The balanced accumulator takes about the same time as summing a materialized
 array here. Production callbacks can feed it one term at a time, keeping only
 logarithmically many partial sums. The allocation counts exclude storage for
 the collected inputs and do not measure FLINT's native heap.
+
+## Version 1.0.0 allocation comparison
+
+The following measurements compare the original public source (`30607dc`)
+with the 1.0.0 candidate (`e16d8e5`) on an Apple M4 with Julia 1.13.0,
+Nemo 0.54.2, PartialFlagVarieties 0.4.0 and Semisimple 1.3.0. Each revision
+ran in a separate module in the same process, with one Julia thread and one
+BLAS thread. Both used the same target objects and dependency versions.
+
+| Call to `small_quantum_multiplication` | Original bytes | Candidate bytes | Reduction |
+|---|---:|---:|---:|
+| Küchle c5, degree zero | 18,463,384 | 18,213,744 | 1.35% |
+| Küchle c5, degrees zero through three | 260,454,040 | 252,159,024 | 3.18% |
+| Fourfold linear section of `Gr(4, 9)`, degree zero | 206,798,160 | 204,796,776 | 0.97% |
+
+Use the c5 model from `benchmarks.jl` and, for the last row,
+`zero_locus(16 * line_bundle(Gr(4, 9), 1))`. Pass `betas=[[0]]` for degree
+zero and `betas=[[0], [1], [2], [3]]` for the second row. Warm each call
+once and alternate the revisions for five samples, running `GC.gc()` before
+each call. The table gives median `@timed` allocated bytes. Every sample
+matched the original Novikov coefficients, metric, grading and ordered basis
+words. The measurements cover Julia allocations across the entire call.
+They exclude native FLINT storage and do not measure peak memory or runtime.
