@@ -2,8 +2,9 @@
 
 This review covers the standalone Julia package after extraction.
 [PROVENANCE.md](PROVENANCE.md) identifies the mathematical source and preserved
-snapshot. The changes retain exact rational arithmetic and the public
-computational API.
+snapshot. The first sections record earlier stages of the implementation.
+For the current review, see [Version 1.0.0](#version-100) and the
+[upgrade notes](CHANGELOG.md).
 
 ## Correctness and failure handling
 
@@ -45,10 +46,10 @@ rational multiplication; low-valence factors are memoized. Streaming balanced
 sums reduce repeated gcd operations against large prefix denominators.
 
 The classical metric and divisor pairing share a localization pass.
-Incremental exact elimination selects the ambient quotient basis. One LU
-factorization is reused across curve coefficients, followed by sparse Novikov
-assembly. No explicit metric inverse or dense polynomial matrix product is
-needed.
+The original implementation selected the ambient quotient basis by
+incremental exact elimination. One LU factorization is reused across curve
+coefficients, followed by sparse Novikov assembly. No explicit metric inverse
+or dense polynomial matrix product is needed.
 
 [benchmark/README.md](benchmark/README.md) records reproducible workloads and
 measured timings and allocations. The [internal manual](docs/src/internals.md)
@@ -71,10 +72,8 @@ independent enumerative values.
 The extended suite at that commit passed all 2,567 checks, including the complete degree-five
 Küchle c5 and b8 matrices, with bounds checking enabled (21m34s locally).
 
-Strict documentation, doctests, executable examples, and pinned formatting
-checks also pass. Local checks use Julia 1.13.0. The CI matrix is configured
-for Julia 1.11, 1.12, and stable Julia on Linux, plus stable Julia on macOS;
-those additional jobs have not been run locally.
+Strict documentation, doctests, executable examples and pinned formatting
+checks also passed on Julia 1.13.0 at that stage.
 
 High-degree graph enumeration remains combinatorial. Exact agreement at two
 torus points checks consistency and does not prove the localization formula.
@@ -171,3 +170,70 @@ Case-specific geometry and reference values live under `examples/peskine`.
 The arithmetic engine contains no Peskine model switch. Its certificates do
 not establish the geometric localization hypotheses, closure of an ambient
 projection, monodromy, or the passage from spectral factors to Hodge atoms.
+
+## Version 1.0.0
+
+The classical pairing calculation incorporates
+[PR #14](https://github.com/HomogeneousTools/GromovWittenFlags.jl/pull/14).
+It drops restrictions above the target dimension before allocating the two
+pairing matrices. It still integrates over every ambient fixed point. Pivot
+columns of the transposed metric in Nemo select the first independent rows
+in Schubert order. Full and restricted computations agree on the quotient
+basis, metric and first Chern pairing. First Chern degrees now use the same
+marked-node coordinates as the public curve classes.
+
+The local monodromy routines adapt
+[PR #1](https://github.com/HomogeneousTools/GromovWittenFlags.jl/pull/1).
+Tests compare exact ramification defects and ranks of shifted logarithm
+powers for all 35 Appendix B operators in
+[arXiv:1406.4891](https://arxiv.org/abs/1406.4891).
+The input is a supplied scalar equation. Identification of a minimal
+annihilating operator for a quantum period remains a separate problem.
+
+The unpruned coloring iterator now lives in the test suite as an independent
+reference. Production and reference searches agree on 94,070 colorings and
+the color checksum of 1,832,000 in the enumeration benchmark. The
+[exact sums experiment](benchmark/README.md#exact-graph-sums) supports
+keeping the streaming balanced accumulator. The
+[allocation comparison](benchmark/README.md#version-100-allocation-comparison)
+checks matrix coefficients, metric, grading and ordered basis words against
+`30607dc` on every sample.
+
+Certified arithmetic remains experimental. An exact pole invalidates the
+torus evaluation, while a modular pole rejects just that prime. Recovery
+requires an accepted prime even when the magnitude bound is zero. Tests
+exercise both interruption and replacement of a checkpoint. Preserve the
+original source and Julia environment to replay old checkpoints.
+
+### Validation scope
+
+The package tests for `e16d8e5` ran locally on macOS with bounds checking
+and Aqua. The parallel suite adds five checks for worker cleanup and
+checkpoint reuse to the default suite.
+
+| Julia | Nemo | Suite | Passed |
+|---|---|---|---:|
+| 1.11.9 | 0.54.2 | Default | 503,726 |
+| 1.11.9 | 0.56.2 | Default | 503,726 |
+| 1.12.7 | 0.56.2 | Default | 503,726 |
+| 1.13.0 | 0.56.2 | Default | 503,726 |
+| 1.13.0 | 0.54.2 | Parallel | 503,731 |
+
+The six smaller fourfold matrices are exact polynomial comparisons in the
+default suite. Both additional degree-five Küchle matrices passed in a
+separate run during this review. Two calls on the archived
+[`2230.7Z` model](benchmark/matrix-optimization/README.md) matched the full
+operator, metric, grading, basis, curves and both sets of 101 period
+coefficients. The isolated GKMtools suite passed all 13 checks with
+`--compiled-modules=existing`.
+
+The [local Peskine check](examples/peskine/README.md) passed all seven
+checks. It recomputed the classical matrix and metric, then combined them
+with archived positive-degree blocks for the cyclic algebra. The full
+positive-degree Peskine computation, the other nineteen archived matrix
+cases and the cluster catalogue were outside this run.
+
+All three top-level examples and the pinned formatter passed. Both the local
+and CI-style Documenter builds passed strict docstring checks and doctests.
+All 20 exports have API entries. Local links resolve on all 11 manual pages.
+Hosted CI and independent mathematical review remain separate checks.
