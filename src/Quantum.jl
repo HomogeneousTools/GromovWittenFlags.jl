@@ -215,7 +215,7 @@ function small_quantum_multiplication(X::PartialFlagVariety; bundle=nothing, bet
 end
 
 """Validate target and curve inputs before constructing intersection matrices."""
-function _small_quantum_multiplication(data::_GWData, bundle, betas;
+function _small_quantum_multiplication(@nospecialize(data::_GWData), bundle, betas;
   algorithm=:trees, progress=nothing, arithmetic=:rational, workers=0,
   worker_heap_size=nothing, checkpoint=nothing, torus_seeds=(0, 3), max_primes=256)
   _check_localization_algorithm(algorithm)
@@ -279,8 +279,8 @@ block of two-point invariants, touching only the columns of its nonzero
 entries. Sparse polynomial terms are added after this product, avoiding
 repeated polynomial copies. `P` specializes the Novikov rank.
 """
-function _quantum_multiplication(::Val{P}, data::_GWData, dim::Int, c, weights,
-  beta_list; algorithm=:trees, progress=nothing, pair_evaluator=nothing) where {P}
+function _quantum_multiplication(::Val{P}, @nospecialize(data::_GWData), dim::Int, c,
+  weights, beta_list; algorithm=:trees, progress=nothing, pair_evaluator=nothing) where {P}
   # Higher-codimension restrictions vanish on the target. Omit their zero rows
   # before integration and exact elimination, while retaining every fixed point.
   active = findall(degree -> degree <= dim, data.codimensions)
