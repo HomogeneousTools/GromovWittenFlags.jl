@@ -41,6 +41,17 @@ upstream license unchanged. `PROVENANCE.md` records the original authors,
 translation history, Julia source commit, exact-arithmetic patch, and snapshot
 checksum. Historical reproducibility snapshots are preserved.
 
+## Modular layer
+
+`ModularQuantum.jl` evaluates the branch recurrences once over the downward
+closure of all requested curve classes. All insertion sources share the
+mark-free channel. Arithmetic uses Montgomery residues modulo primes just
+below `2^62`, with 128-bit lazy accumulation. Torus-independent geometry is
+extracted into plain integer arrays, so these kernels are compiled once.
+Each run uses another torus point and prime; rationals reconstructed from the
+earlier runs must reproduce every residue of the next run. Exact assembly
+then reuses the ordinary path.
+
 ## Branch and certified layers
 
 `BranchLocalization.jl` replaces tree enumeration by coefficient recurrences

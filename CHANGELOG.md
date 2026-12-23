@@ -17,8 +17,17 @@ The [manual](docs/src/index.md) describes the stability boundary.
   adjoint for Novikov polynomials. Matrix literals can mix coefficients
   with ordinary integer zeros.
 
+- `algorithm=:modular` for `small_quantum_multiplication`: one branch
+  recursion for all curve classes, machine-word arithmetic modulo 62-bit
+  primes and rational reconstruction checked at an independent torus point.
+  It recomputes all 2,211 quantum systems of the Fanobase zero-locus
+  catalogue, in agreement with the published data; see `benchmark/catalogue`.
+
 ### Changed
 
+- Quantum assembly inverts the metric once instead of solving per curve class.
+- The quantum entry points are no longer specialized on the root datum, so a
+  new Dynkin type compiles less.
 - Classical pairing matrices omit classes above the target dimension before
   reduction ([#14](https://github.com/HomogeneousTools/GromovWittenFlags.jl/pull/14)).
   Integration still visits every ambient fixed point. Nemo row reduction

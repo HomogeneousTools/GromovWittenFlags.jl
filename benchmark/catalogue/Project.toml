@@ -1,0 +1,10 @@
+[deps]
+GromovWittenFlags = "75140638-72e8-41f4-b57a-a4f42873b3ff"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+PartialFlagVarieties = "965b632c-8f0e-44b9-bcdc-fceb5db1f8c7"
+
+[extras]
+Semisimple = "c99f5fee-6cdb-4bf1-806f-d7690e6ee6f7"
+
+[sources.GromovWittenFlags]
+path = "../.."

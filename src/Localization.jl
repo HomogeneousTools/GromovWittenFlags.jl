@@ -72,22 +72,18 @@ function _torus_seeds(seeds)
 end
 
 """
-    _gw_evaluation(data, seed, T=Rational{BigInt}; weights=nothing)
+    _torus_coordinates(rank, seed)
 
-Construct a deterministic torus specialization and its target-specific caches.
-A xorshift sequence avoids the weight hyperplanes met by arithmetic
-progressions. Weyl actions and reduced-word roots are already cached in `data`;
-their integral linear forms are evaluated before conversion to exact rationals.
+Deterministic integral torus coordinates for `seed` in `0:31`. A xorshift
+sequence avoids the weight hyperplanes met by arithmetic progressions.
 Seeds 0–15 use coordinates in 1:1009 to reduce intermediate rational sizes.
-Seeds 16–31 reproduce the original sixteen larger-coordinate points as fallback.
+Seeds 16–31 reproduce the original sixteen larger-coordinate points.
 """
-function _gw_evaluation(data::_GWData, seed::Int, ::Type{T}=_BigRational;
-  weights=nothing) where {T}
-  R = length(data.generators)
+function _torus_coordinates(rank::Int, seed::Int)
   original_points = seed >= 16
   local_seed = original_points ? seed - 16 : seed
   state = UInt64(0x9e3779b97f4a7c15) * UInt64(local_seed + 1)
-  coordinates = Vector{Int}(undef, R)
+  coordinates = Vector{Int}(undef, rank)
   for i in eachindex(coordinates)
     state = xor(state, state << 13)
     state = xor(state, state >> 7)
@@ -98,6 +94,20 @@ function _gw_evaluation(data::_GWData, seed::Int, ::Type{T}=_BigRational;
       1 + Int(state % UInt64(1009))
     end
   end
+  coordinates
+end
+
+"""
+    _gw_evaluation(data, seed, T=Rational{BigInt}; weights=nothing)
+
+Construct the torus specialization at [`GromovWittenFlags._torus_coordinates`](@ref)
+and its target-specific caches. Weyl actions and reduced-word roots are already
+cached in `data`; their integral linear forms are evaluated before conversion
+to exact rationals.
+"""
+function _gw_evaluation(data::_GWData, seed::Int, ::Type{T}=_BigRational;
+  weights=nothing) where {T}
+  coordinates = _torus_coordinates(length(data.generators), seed)
   point = T.(coordinates)
   values = map(c -> T(_root_value(c, coordinates)), data.root_coordinates)
   word_values = [T[_root_value(c, coordinates) for c in roots] for roots in data.word_roots]
@@ -110,7 +120,7 @@ function _gw_evaluation(data::_GWData, seed::Int, ::Type{T}=_BigRational;
   n_weights = weights === nothing ? 0 : length(weights)
   fiber_values = Matrix{T}(undef, length(tangent_euler), n_weights)
   splittings = Matrix{Int}(undef, n_weights, length(data.nonparabolic_indices))
-  weight_coordinates = Matrix{Int}(undef, R, n_weights)
+  weight_coordinates = Matrix{Int}(undef, length(coordinates), n_weights)
   vertex_euler = copy(tangent_euler)
   if n_weights > 0
     # Fundamental-weight coordinates must be converted to simple-root
@@ -121,7 +131,8 @@ function _gw_evaluation(data::_GWData, seed::Int, ::Type{T}=_BigRational;
       weight_coordinates[:, j] .= coefficients(weight)
       for (color, w_inverse) in enumerate(data.inverse_representatives)
         root_coordinates = Cinv * coefficients(weight * w_inverse)
-        fiber_values[color, j] = -sum(T(root_coordinates[i]) * point[i] for i in 1:R)
+        fiber_values[color, j] =
+          -sum(T(root_coordinates[i]) * point[i] for i in eachindex(point))
       end
       for (q, root) in enumerate(data.nonparabolic_indices)
         splittings[j, q] = _root_coroot_pairing(weight, data.positive_coroots[root])

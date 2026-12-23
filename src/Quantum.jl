@@ -188,6 +188,14 @@ Set `algorithm=:branches` to resum rooted branches by power-series recursion;
 the default `:trees` uses explicit graph enumeration. `progress` may be a
 callback receiving degree/state information from the branch backend.
 
+Set `algorithm=:modular` for the fastest backend. One branch recursion covers
+every requested curve class at once, with all insertions as linear channels,
+modulo primes just below `2^62`. Each run uses a new torus point and a new
+prime. Rationals reconstructed from the earlier runs must reproduce every
+residue of the next run, so the result, like the default, agrees at two
+independent torus points; this is a consistency check, not a proof.
+The recursion arrays use at most about 1 GiB at a time.
+
 Set `arithmetic=:certified` to use the branch backend over independent prime
 fields, with proved denominator and magnitude bounds and deterministic rational
 recovery. `workers` selects a bounded Distributed process pool, `checkpoint`
@@ -215,10 +223,10 @@ function small_quantum_multiplication(X::PartialFlagVariety; bundle=nothing, bet
 end
 
 """Validate target and curve inputs before constructing intersection matrices."""
-function _small_quantum_multiplication(data::_GWData, bundle, betas;
+function _small_quantum_multiplication(@nospecialize(data::_GWData), bundle, betas;
   algorithm=:trees, progress=nothing, arithmetic=:rational, workers=0,
   worker_heap_size=nothing, checkpoint=nothing, torus_seeds=(0, 3), max_primes=256)
-  _check_localization_algorithm(algorithm)
+  algorithm == :modular || _check_localization_algorithm(algorithm)
   arithmetic in (:rational, :certified) ||
     throw(ArgumentError("unknown arithmetic: $arithmetic"))
   if arithmetic == :rational
@@ -239,6 +247,8 @@ function _small_quantum_multiplication(data::_GWData, bundle, betas;
     unique([_normalize_beta(data, beta) for beta in betas])
   end
   if arithmetic == :certified
+    algorithm == :modular &&
+      throw(ArgumentError("algorithm=:modular uses its own modular arithmetic"))
     torus_seeds = _torus_seeds(torus_seeds)
     max_primes isa Integer && max_primes > 0 ||
       throw(ArgumentError("max_primes must be positive"))
@@ -261,59 +271,79 @@ function _small_quantum_multiplication(data::_GWData, bundle, betas;
 end
 
 """
+Basis pairs `(i, j)`, `i <= j`, of positive codimensions summing to `required`.
+These are the two-point invariants entering one quantum coefficient.
+"""
+_quantum_pairs(codimensions, required) = [
+  (i, j) for i in eachindex(codimensions) for j in i:length(codimensions)
+  if codimensions[i] > 0 && codimensions[j] > 0 &&
+    codimensions[i] + codimensions[j] == required
+]
+
+"""
     _quantum_multiplication(Val(P), data, dim, c, weights, beta_list)
 
-Assemble multiplication degree by degree. One exact LU factorization raises
-an index of each rational pairing matrix; sparse polynomial terms are added
-only after this solve. This avoids a matrix inverse and repeated polynomial
-copies in a cubic matrix-multiplication loop. `P` specializes the Novikov rank.
+Assemble multiplication degree by degree. The small integral metric is
+inverted exactly once; each curve class then raises an index of its sparse
+block of two-point invariants, touching only the columns of its nonzero
+entries. Sparse polynomial terms are added after this product, avoiding
+repeated polynomial copies. `P` specializes the Novikov rank.
 """
-function _quantum_multiplication(::Val{P}, data::_GWData, dim::Int, c, weights,
-  beta_list; algorithm=:trees, progress=nothing, pair_evaluator=nothing) where {P}
-  # Higher-codimension restrictions vanish on the target. Omit their zero rows
-  # before integration and exact elimination, while retaining every fixed point.
-  active = findall(degree -> degree <= dim, data.codimensions)
-  metric_active, classical_active = _classical_matrices(data, dim, c, weights;
-    classes=active)
-  selected = if weights === nothing
-    collect(eachindex(active))
+function _quantum_multiplication(::Val{P}, @nospecialize(data::_GWData), dim::Int, c,
+  weights, beta_list; algorithm=:trees, progress=nothing, pair_evaluator=nothing) where {P}
+  if algorithm == :modular
+    modular = _modular_quantum_values(data, dim, c, weights, beta_list; progress)
+    active, selected = modular.active, modular.selected
+    metric_active, classical_active = modular.metric, modular.classical
+    weights === nothing || selected == _independent_indices(metric_active) ||
+      error("modular basis selection differs from the exact selection")
+    pair_evaluator = (_, _, beta) -> modular.invariants[beta]
   else
-    _independent_indices(metric_active)
+    # Higher-codimension restrictions vanish on the target. Omit their zero rows
+    # before integration and exact elimination, while retaining every fixed point.
+    active = findall(degree -> degree <= dim, data.codimensions)
+    metric_active, classical_active = _classical_matrices(data, dim, c, weights;
+      classes=active)
+    selected = if weights === nothing
+      collect(eachindex(active))
+    else
+      _independent_indices(metric_active)
+    end
   end
   indices = active[selected]
   metric = metric_active[selected, selected]
   classical = classical_active[selected, selected]
   basis = [_owned_schubert(data, data.representatives[i]) for i in indices]
-  factorization = lu(metric)
   n = length(indices)
+  identity = [_BigRational(i == j) for i in 1:n, j in 1:n]
+  inverse = lu(metric) \ identity
   matrix = [zero(NovikovPolynomial{P}) for _ in 1:n, _ in 1:n]
   for beta in beta_list
-    coefficients = if all(iszero, beta)
-      classical
+    values = if all(iszero, beta)
+      inverse * classical
     else
       c_beta = _curve_degree(c, beta)
       iszero(c_beta) && continue
-      required_degree = Base.Checked.checked_add(dim - 1, c_beta)
-      pairs = [
-        (i, j) for i in 1:n for j in i:n
-        if
-        data.codimensions[indices[i]] > 0 && data.codimensions[indices[j]] > 0 &&
-          data.codimensions[indices[i]] + data.codimensions[indices[j]] == required_degree
-      ]
+      pairs = _quantum_pairs(data.codimensions[indices],
+        Base.Checked.checked_add(dim - 1, c_beta))
       isempty(pairs) && continue
       invariants = if pair_evaluator === nothing
         _checked_pair_block(data, indices, pairs, beta, weights; algorithm, progress)
       else
         pair_evaluator(indices, pairs, beta)
       end
-      block = zeros(_BigRational, n, n)
+      # The block is symmetric: entry (i, j) feeds column j, entry (j, i) column i.
+      product = zeros(_BigRational, n, n)
       for ((i, j), invariant) in zip(pairs, invariants)
-        block[i, j] = c_beta * invariant
-        block[j, i] = block[i, j]
+        value = c_beta * invariant
+        iszero(value) && continue
+        for row in 1:n
+          product[row, j] += inverse[row, i] * value
+          i == j || (product[row, i] += inverse[row, j] * value)
+        end
       end
-      block
+      product
     end
-    values = factorization \ coefficients
     for column in 1:n, row in 1:n
       iszero(values[row, column]) && continue
       _add_novikov_term!(matrix[row, column], beta, values[row, column])
