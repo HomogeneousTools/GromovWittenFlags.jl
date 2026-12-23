@@ -273,10 +273,11 @@ _quantum_pairs(codimensions, required) = [
 """
     _quantum_multiplication(Val(P), data, dim, c, weights, beta_list)
 
-Assemble multiplication degree by degree. One exact LU factorization raises
-an index of each rational pairing matrix; sparse polynomial terms are added
-only after this solve. This avoids a matrix inverse and repeated polynomial
-copies in a cubic matrix-multiplication loop. `P` specializes the Novikov rank.
+Assemble multiplication degree by degree. The small integral metric is
+inverted exactly once; each curve class then raises an index of its sparse
+block of two-point invariants, touching only the columns of its nonzero
+entries. Sparse polynomial terms are added after this product, avoiding
+repeated polynomial copies. `P` specializes the Novikov rank.
 """
 function _quantum_multiplication(::Val{P}, data::_GWData, dim::Int, c, weights,
   beta_list; algorithm=:trees, progress=nothing, pair_evaluator=nothing) where {P}
@@ -294,12 +295,13 @@ function _quantum_multiplication(::Val{P}, data::_GWData, dim::Int, c, weights,
   metric = metric_active[selected, selected]
   classical = classical_active[selected, selected]
   basis = [_owned_schubert(data, data.representatives[i]) for i in indices]
-  factorization = lu(metric)
   n = length(indices)
+  identity = [_BigRational(i == j) for i in 1:n, j in 1:n]
+  inverse = lu(metric) \ identity
   matrix = [zero(NovikovPolynomial{P}) for _ in 1:n, _ in 1:n]
   for beta in beta_list
-    coefficients = if all(iszero, beta)
-      classical
+    values = if all(iszero, beta)
+      inverse * classical
     else
       c_beta = _curve_degree(c, beta)
       iszero(c_beta) && continue
@@ -311,14 +313,18 @@ function _quantum_multiplication(::Val{P}, data::_GWData, dim::Int, c, weights,
       else
         pair_evaluator(indices, pairs, beta)
       end
-      block = zeros(_BigRational, n, n)
+      # The block is symmetric: entry (i, j) feeds column j, entry (j, i) column i.
+      product = zeros(_BigRational, n, n)
       for ((i, j), invariant) in zip(pairs, invariants)
-        block[i, j] = c_beta * invariant
-        block[j, i] = block[i, j]
+        value = c_beta * invariant
+        iszero(value) && continue
+        for row in 1:n
+          product[row, j] += inverse[row, i] * value
+          i == j || (product[row, i] += inverse[row, j] * value)
+        end
       end
-      block
+      product
     end
-    values = factorization \ coefficients
     for column in 1:n, row in 1:n
       iszero(values[row, column]) && continue
       _add_novikov_term!(matrix[row, column], beta, values[row, column])
