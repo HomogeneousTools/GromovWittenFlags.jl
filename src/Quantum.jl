@@ -188,6 +188,14 @@ Set `algorithm=:branches` to resum rooted branches by power-series recursion;
 the default `:trees` uses explicit graph enumeration. `progress` may be a
 callback receiving degree/state information from the branch backend.
 
+Set `algorithm=:modular` for the fastest backend. One branch recursion covers
+every requested curve class at once, with all insertions as linear channels,
+modulo primes just below `2^62`. Each run uses a new torus point and a new
+prime. Rationals reconstructed from the earlier runs must reproduce every
+residue of the next run, so the result, like the default, agrees at two
+independent torus points; this is a consistency check, not a proof.
+The recursion arrays use at most about 1 GiB at a time.
+
 Set `arithmetic=:certified` to use the branch backend over independent prime
 fields, with proved denominator and magnitude bounds and deterministic rational
 recovery. `workers` selects a bounded Distributed process pool, `checkpoint`
@@ -218,7 +226,7 @@ end
 function _small_quantum_multiplication(@nospecialize(data::_GWData), bundle, betas;
   algorithm=:trees, progress=nothing, arithmetic=:rational, workers=0,
   worker_heap_size=nothing, checkpoint=nothing, torus_seeds=(0, 3), max_primes=256)
-  _check_localization_algorithm(algorithm)
+  algorithm == :modular || _check_localization_algorithm(algorithm)
   arithmetic in (:rational, :certified) ||
     throw(ArgumentError("unknown arithmetic: $arithmetic"))
   if arithmetic == :rational
@@ -239,6 +247,8 @@ function _small_quantum_multiplication(@nospecialize(data::_GWData), bundle, bet
     unique([_normalize_beta(data, beta) for beta in betas])
   end
   if arithmetic == :certified
+    algorithm == :modular &&
+      throw(ArgumentError("algorithm=:modular uses its own modular arithmetic"))
     torus_seeds = _torus_seeds(torus_seeds)
     max_primes isa Integer && max_primes > 0 ||
       throw(ArgumentError("max_primes must be positive"))
@@ -281,15 +291,24 @@ repeated polynomial copies. `P` specializes the Novikov rank.
 """
 function _quantum_multiplication(::Val{P}, @nospecialize(data::_GWData), dim::Int, c,
   weights, beta_list; algorithm=:trees, progress=nothing, pair_evaluator=nothing) where {P}
-  # Higher-codimension restrictions vanish on the target. Omit their zero rows
-  # before integration and exact elimination, while retaining every fixed point.
-  active = findall(degree -> degree <= dim, data.codimensions)
-  metric_active, classical_active = _classical_matrices(data, dim, c, weights;
-    classes=active)
-  selected = if weights === nothing
-    collect(eachindex(active))
+  if algorithm == :modular
+    modular = _modular_quantum_values(data, dim, c, weights, beta_list; progress)
+    active, selected = modular.active, modular.selected
+    metric_active, classical_active = modular.metric, modular.classical
+    weights === nothing || selected == _independent_indices(metric_active) ||
+      error("modular basis selection differs from the exact selection")
+    pair_evaluator = (_, _, beta) -> modular.invariants[beta]
   else
-    _independent_indices(metric_active)
+    # Higher-codimension restrictions vanish on the target. Omit their zero rows
+    # before integration and exact elimination, while retaining every fixed point.
+    active = findall(degree -> degree <= dim, data.codimensions)
+    metric_active, classical_active = _classical_matrices(data, dim, c, weights;
+      classes=active)
+    selected = if weights === nothing
+      collect(eachindex(active))
+    else
+      _independent_indices(metric_active)
+    end
   end
   indices = active[selected]
   metric = metric_active[selected, selected]
