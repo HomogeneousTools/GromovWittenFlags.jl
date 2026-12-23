@@ -12,7 +12,7 @@ struct _BilleyPlan
 end
 
 """
-    _GWData{DT,R}
+    _GWData
 
 Cached, torus-independent geometry of a flag variety. Fixed points use minimal
 right-coset representatives. `steps[color, root]` is the opposite endpoint of
@@ -24,22 +24,22 @@ root–coroot pairings are computed once. The only mutable mathematical cache
 is `billey_plans`, protected by its own lock. Treat all other stored arrays
 and Weyl words as read-only; public Schubert constructors return owned words.
 """
-struct _GWData{DT,R}
+struct _GWData
   variety::PartialFlagVariety
-  weyl_group::WeylGroup{DT,R}
-  representatives::Vector{WeylGroupElem{DT,R}}
-  representative_index::Dict{SVector{R,Int},Int}
-  stabilizer_weight::WeightLatticeElem{DT,R}
-  positive_roots::Vector{RootSpaceElem{DT,R}}
-  positive_coroots::Vector{RootSpaceElem{DT,R}}
+  weyl_group::WeylGroup
+  representatives::Vector{WeylGroupElem}
+  representative_index::Dict{Vector{Int},Int}
+  stabilizer_weight::WeightLatticeElem
+  positive_roots::Vector{RootSpaceElem}
+  positive_coroots::Vector{RootSpaceElem}
   nonparabolic_indices::Vector{Int}
   curve_classes::Vector{Vector{Int}}
   steps::Matrix{Int}
-  generators::Vector{WeylGroupElem{DT,R}}
-  inverse_representatives::Vector{WeylGroupElem{DT,R}}
+  generators::Vector{WeylGroupElem}
+  inverse_representatives::Vector{WeylGroupElem}
   codimensions::Vector{Int}
-  root_coordinates::Matrix{SVector{R,Int}}
-  word_roots::Vector{Vector{SVector{R,Int}}}
+  root_coordinates::Matrix{Vector{Int}}
+  word_roots::Vector{Vector{Vector{Int}}}
   root_pairings::Matrix{Int}
   neighbors::Vector{Vector{Int}}
   edge_roots::Vector{Dict{Int,Int}}
@@ -47,8 +47,8 @@ struct _GWData{DT,R}
   billey_lock::ReentrantLock
 end
 
-"""Shared root data keyed by marked Dynkin type; heterogeneous values end at typed barriers."""
-const _GW_DATA_CACHE = Dict{MarkedDynkinType,Any}()
+"""Shared root data keyed by marked Dynkin type."""
+const _GW_DATA_CACHE = Dict{MarkedDynkinType,_GWData}()
 """Protect root-data construction and cache clearing; arithmetic uses computation-local state."""
 const _GW_DATA_LOCK = ReentrantLock()
 
@@ -62,8 +62,8 @@ function _gw_data(X::PartialFlagVariety)
   end
 end
 
-"""Build root-specialized GKM data; the Dynkin type is a specialization barrier."""
-function _build_gw_data(::Type{DT}, X::PartialFlagVariety) where {DT<:DynkinType}
+"""Build the GKM data of a flag variety of Dynkin type `DT`."""
+function _build_gw_data(DT::DynkinType, X::PartialFlagVariety)
   R = rank(DT)
   W = weyl_group(DT)
   reps = right_coset_reps(W, collect(unmarked_nodes(X)))
@@ -73,8 +73,9 @@ function _build_gw_data(::Type{DT}, X::PartialFlagVariety) where {DT<:DynkinType
     (fundamental_weight(DT, i) for i in marked_nodes(X));
     init=WeightLatticeElem(DT),
   )
-  rep_index = Dict{SVector{R,Int},Int}(
-    coefficients(stabilizer * w_inverse) => i for (i, w_inverse) in enumerate(inverses)
+  rep_index = Dict{Vector{Int},Int}(
+    collect(coefficients(stabilizer * w_inverse)) => i for
+    (i, w_inverse) in enumerate(inverses)
   )
 
   RS = RootSystem(DT)
@@ -97,12 +98,14 @@ function _build_gw_data(::Type{DT}, X::PartialFlagVariety) where {DT<:DynkinType
   # dictionaries for every free tree and every curve class.
   edge_roots = [Dict(steps[i, q] => q for q in axes(steps, 2)) for i in eachindex(reps)]
   neighbors = [sort!(collect(keys(lookup))) for lookup in edge_roots]
-  coordinates = [coefficients(root * w_inverse) for w_inverse in inverses, root in roots]
+  coordinates = [
+    collect(coefficients(root * w_inverse)) for w_inverse in inverses, root in roots
+  ]
   word_roots = map(reps) do w
     prefix = one(W)
-    result = SVector{R,Int}[]
+    result = Vector{Int}[]
     for s in word(w)
-      push!(result, coefficients(simple_root(RS, Int(s)) * inv(prefix)))
+      push!(result, collect(coefficients(simple_root(RS, Int(s)) * inv(prefix))))
       prefix *= generators[Int(s)]
     end
     result
@@ -110,7 +113,7 @@ function _build_gw_data(::Type{DT}, X::PartialFlagVariety) where {DT<:DynkinType
   pairings = [
     _root_coroot_pairing(roots[i], coroots[j]) for i in nonparabolic, j in nonparabolic
   ]
-  _GWData{DT,R}(
+  _GWData(
     X, W, reps, rep_index, stabilizer, roots, coroots, nonparabolic, curves, steps,
     generators, inverses, length.(reps), coordinates, word_roots, pairings,
     neighbors, edge_roots, Dict{Int,_BilleyPlan}(), ReentrantLock(),
@@ -182,7 +185,7 @@ using the orbit of the parabolic stabilizer weight. The ambient Dynkin type
 must match `data`; the word need not be a minimal coset representative.
 Incompatible insertions raise `ArgumentError`.
 """
-function _class_index(data::_GWData{DT,R}, class::WeylGroupElem{DT,R}) where {DT,R}
+function _class_index(data::_GWData, class::WeylGroupElem)
   data.representative_index[coefficients(data.stabilizer_weight * inv(class))]
 end
 

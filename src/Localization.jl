@@ -162,22 +162,20 @@ before numerical specialization. Negative graded H^1 characters subtract
 from H^0 characters. Convexity requires every surviving multiplicity to be
 nonnegative; an identically zero surviving character needs regularization.
 """
-function _build_edge_index_terms(data::_GWData{DT,R}, weight_coordinates,
-  splittings, root::Int, degree::Int) where {DT,R}
+function _build_edge_index_terms(data::_GWData, weight_coordinates,
+  splittings, root::Int, degree::Int)
+  R = length(data.generators)
   alpha = coefficients(
     WeightLatticeElem(data.positive_roots[data.nonparabolic_indices[root]])
   )
-  counts = Dict{SVector{R,Int},NTuple{3,Int}}()
+  counts = Dict{Vector{Int},NTuple{3,Int}}()
   for j in axes(weight_coordinates, 2)
     m = Base.Checked.checked_mul(degree, splittings[j, root])
     sign = m >= 0 ? 1 : -1
     indices = m >= 0 ? (0:m) : (1:(-m - 1))
     for k in indices
       shift = sign * k
-      key = SVector{R,Int}(
-        ntuple(i ->
-            -degree * weight_coordinates[i, j] + shift * alpha[i], R),
-      )
+      key = Int[-degree * weight_coordinates[i, j] + shift * alpha[i] for i in 1:R]
       old = get(counts, key, (j, shift, 0))
       counts[key] = (old[1], old[2], old[3] + sign)
     end

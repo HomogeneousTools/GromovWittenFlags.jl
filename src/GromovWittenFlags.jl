@@ -30,7 +30,6 @@ using Semisimple:
   coefficients, positive_roots, positive_coroots, reflect,
   cartan_matrix_inverse, freudenthal_formula, simple_root, word, gen,
   bruhat_descendants
-using StaticArrays: SVector
 
 export schubert_classes, schubert_class, point_class
 export expected_gromov_witten_degree, gromov_witten_invariant

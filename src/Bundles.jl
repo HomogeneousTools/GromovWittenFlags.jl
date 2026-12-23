@@ -41,7 +41,7 @@ sufficient condition rather than a general convexity test. ConvexEulerTwist
 instead carries an explicit geometric convexity certificate for the actual
 bundle represented by the supplied K-class.
 """
-function _complete_intersection_data(data::_GWData{DT,R}, E) where {DT,R}
+function _complete_intersection_data(data::_GWData, E)
   E === nothing &&
     return (dimension(data.variety), anticanonical_degrees(data.variety), nothing)
   certified = E isa ConvexEulerTwist
@@ -53,7 +53,7 @@ function _complete_intersection_data(data::_GWData{DT,R}, E) where {DT,R}
   dim = dimension(data.variety) - rank(E)
   dim >= 0 ||
     throw(ArgumentError("the defining bundle has rank greater than the ambient dimension"))
-  weights = _bundle_weights(DT, E)
+  weights = _bundle_weights(dynkin_type(data.variety), E)
   any(iszero, weights) && throw(
     ArgumentError(
       "a defining bundle with a zero torus weight requires fiber-equivariant regularization"
@@ -94,8 +94,8 @@ function _bundle_weights(E::CompletelyReducibleBundle)
 end
 
 """Specialize the weight buffer on the runtime ambient Dynkin type."""
-function _bundle_weights(::Type{DT}, E::CompletelyReducibleBundle) where {DT<:DynkinType}
-  result = WeightLatticeElem{DT,rank(DT)}[]
+function _bundle_weights(DT::DynkinType, E::CompletelyReducibleBundle)
+  result = WeightLatticeElem[]
   sizehint!(result, rank(E))
   for component in components(E)
     append!(result, _component_weights(component))

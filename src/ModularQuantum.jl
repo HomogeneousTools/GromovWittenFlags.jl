@@ -142,9 +142,8 @@ struct _ModularGeometry
   divisors::Vector{Tuple{Int,Int}}
 end
 
-"""Columns of simple-root coordinates; specialized on the rank only."""
-_int_columns(vectors::AbstractVector{SVector{R,Int}}) where {R} =
-  reshape(collect(reinterpret(Int, vectors)), R, length(vectors))
+"""Columns of simple-root coordinates, as an integer matrix with `R` rows."""
+_int_columns(vectors, R) = isempty(vectors) ? zeros(Int, R, 0) : reduce(hcat, vectors)
 
 """
 Extract integer geometry for the active classes; `weights === nothing` is untwisted.
@@ -156,14 +155,14 @@ function _modular_geometry(@nospecialize(data::_GWData), c, weights, active)
   n_roots = length(data.nonparabolic_indices)
   R = length(data.generators)
   acted = data.root_coordinates[:, data.nonparabolic_indices]
-  root_forms = reshape(_int_columns(vec(permutedims(acted))), R, n_roots, n_colors)
+  root_forms = reshape(_int_columns(vec(permutedims(acted)), R), R, n_roots, n_colors)
   endpoints = permutedims(data.steps)
   edge_roots = data.edge_roots
   reverse_roots = Matrix{Int}(undef, n_roots, n_colors)
   for i in 1:n_colors, q in 1:n_roots
     reverse_roots[q, i] = edge_roots[endpoints[q, i]][i]
   end
-  word_forms = Matrix{Int}[_int_columns(roots) for roots in data.word_roots]
+  word_forms = Matrix{Int}[_int_columns(roots, R) for roots in data.word_roots]
   words = Vector{Int}[Int.(word(w)) for w in data.representatives]
   curves = reduce(hcat, data.curve_classes; init=zeros(Int, length(c), 0))
   n_weights = weights === nothing ? 0 : length(weights)
