@@ -14,3 +14,11 @@ Semisimple = "c99f5fee-6cdb-4bf1-806f-d7690e6ee6f7"
 
 [sources.GromovWittenFlags]
 path = ".."
+
+[sources.PartialFlagVarieties]
+url = "https://github.com/HomogeneousTools/PartialFlagVarieties.jl.git"
+rev = "runtime-dynkin-types"
+
+[sources.Semisimple]
+url = "https://github.com/HomogeneousTools/Semisimple.jl.git"
+rev = "runtime-dynkin-types"
