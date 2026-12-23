@@ -261,6 +261,16 @@ function _small_quantum_multiplication(data::_GWData, bundle, betas;
 end
 
 """
+Basis pairs `(i, j)`, `i <= j`, of positive codimensions summing to `required`.
+These are the two-point invariants entering one quantum coefficient.
+"""
+_quantum_pairs(codimensions, required) = [
+  (i, j) for i in eachindex(codimensions) for j in i:length(codimensions)
+  if codimensions[i] > 0 && codimensions[j] > 0 &&
+    codimensions[i] + codimensions[j] == required
+]
+
+"""
     _quantum_multiplication(Val(P), data, dim, c, weights, beta_list)
 
 Assemble multiplication degree by degree. One exact LU factorization raises
@@ -293,13 +303,8 @@ function _quantum_multiplication(::Val{P}, data::_GWData, dim::Int, c, weights,
     else
       c_beta = _curve_degree(c, beta)
       iszero(c_beta) && continue
-      required_degree = Base.Checked.checked_add(dim - 1, c_beta)
-      pairs = [
-        (i, j) for i in 1:n for j in i:n
-        if
-        data.codimensions[indices[i]] > 0 && data.codimensions[indices[j]] > 0 &&
-          data.codimensions[indices[i]] + data.codimensions[indices[j]] == required_degree
-      ]
+      pairs = _quantum_pairs(data.codimensions[indices],
+        Base.Checked.checked_add(dim - 1, c_beta))
       isempty(pairs) && continue
       invariants = if pair_evaluator === nothing
         _checked_pair_block(data, indices, pairs, beta, weights; algorithm, progress)
