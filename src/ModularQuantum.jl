@@ -173,11 +173,10 @@ function _modular_geometry(@nospecialize(data::_GWData), c, weights, active)
   if n_weights > 0
     Cinv = cartan_matrix_inverse(dynkin_type(data.variety))
     fiber_scale = Int(foldl(lcm, (denominator(x) for x in Cinv); init=1))
+    scaled_inverse = Int.(fiber_scale * Cinv)
     for (j, weight) in enumerate(weights)
       for (i, w_inverse) in enumerate(data.inverse_representatives)
-        scaled = (fiber_scale * Cinv) * coefficients(weight * w_inverse)
-        all(isinteger, scaled) || error("nonintegral scaled fiber character")
-        fiber_forms[:, j, i] .= Int.(scaled)
+        fiber_forms[:, j, i] .= scaled_inverse * coefficients(weight * w_inverse)
       end
       for (q, root) in enumerate(data.nonparabolic_indices)
         splittings[j, q] = _root_coroot_pairing(weight, data.positive_coroots[root])
@@ -544,17 +543,22 @@ function _modular_edges(modulus::_Modulus, geometry::_ModularGeometry, types::_M
   end
   _minv!(modulus, denominators, UInt64[])
   factors = _mmul.(Ref(modulus), numerators, denominators)
+  alphas = _mto.(Ref(modulus), values)
+  inverse_alphas = copy(alphas)
+  _minv!(modulus, vec(inverse_alphas), UInt64[])
+  inverse_covers = _mto.(Ref(modulus), collect(1:maximum(types.covers; init=0)))
+  _minv!(modulus, inverse_covers, UInt64[])
   for i in 1:n_colors, a in 1:n_types
     q, k = types.roots[a], types.covers[a]
-    alpha = _mto(modulus, values[q, i])
+    alpha = alphas[q, i]
     factor = factors[types.group[a, i]]
-    inverse_weight = _mmul(modulus, _mto(modulus, -k), _minv(modulus, alpha))
+    inverse_weight = _mmul(modulus, _mto(modulus, -k), inverse_alphas[q, i])
     u[a, i] = inverse_weight
     weight_squared[a, i] = _mmul(modulus, inverse_weight, inverse_weight)
     euler_weight[a, i] = _mmul(modulus, euler[i], inverse_weight)
     # -1/u = alpha/k.
     edge_quotient[a, i] = _mmul(
-      modulus, factor, _mmul(modulus, alpha, _minv(modulus, _mto(modulus, k)))
+      modulus, factor, _mmul(modulus, alpha, inverse_covers[k])
     )
     edge_endpoint[a, i] = _mmul(modulus, factor, euler[types.endpoint[a, i]])
   end
