@@ -55,9 +55,16 @@ For a zero locus, the ambient intersection pairing may be degenerate.
 The implementation chooses independent Schubert restrictions and computes
 the projected operator on their quotient by the radical. The `basis` and
 `metric` fields describe this choice. Primitive classes and additional
-nonambient classes are not added. The ambient subspace need not be preserved
-by the full quantum product; this projected matrix alone does not determine
-the action on the missing cohomology.
+nonambient classes are not added.
+
+Quantum products of ambient classes are ambient. For sums of line bundles this
+is Corollary 2.5 of [arXiv:1101.4512](https://arxiv.org/abs/1101.4512v3). Its
+proof only uses that sections of the bundle over genus-zero stable maps form a
+vector bundle which surjects onto the fiber at a marked point, and therefore
+applies to every convex bundle. The radical is an ideal for the product, because
+the pairing satisfies `(a • b, c) = (a, b • c)`. The matrix therefore describes
+multiplication in a quotient ring. It does not determine the action on the
+missing cohomology.
 
 Automatic curve enumeration uses the target's first Chern class expressed
 in ambient marked-node coordinates. For a defining bundle `E` these are

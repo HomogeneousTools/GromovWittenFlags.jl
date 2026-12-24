@@ -91,8 +91,8 @@ evaluate.(result.matrix)  # [0 0 3; 3 0 0; 0 3 0], all Novikov variables = 1
   the **zero locus's** first Chern class.
   The result contains `matrix`, `grading`, `basis`, and `metric`. For zero loci,
   the basis is reduced modulo the radical of the ambient intersection pairing;
-  additional cohomology is outside this calculation. The ambient subspace
-  need not be preserved by the full quantum product.
+  additional cohomology is outside this calculation. Quantum products of
+  ambient classes are ambient.
 - Explicit `betas` specify a finite truncation. Automatic enumeration requires
   strictly positive first Chern coordinates, or returns the zero operator when
   all coordinates vanish. Mixed zero and positive coordinates require explicit

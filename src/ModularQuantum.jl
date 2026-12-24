@@ -121,7 +121,9 @@ are simple-root coordinates evaluated against integral torus coordinates.
 `root_forms[:, q, color]` is the acted nonparabolic root `q`; the first
 `fiber_scale`-multiple of a bundle character is `-fiber_forms[:, j, color]`.
 Only the active classes (codimension at most the target dimension) have a
-Billey automaton. Arrays use no Dynkin-type parameters, so arithmetic on
+Billey automaton. `divisors` lists the anticanonical degree and the active
+position of the Schubert divisor of each marked node, unless the target is a
+point. Arrays use no Dynkin-type parameters, so arithmetic on
 them is compiled once rather than once per ambient root system.
 """
 struct _ModularGeometry
@@ -173,11 +175,10 @@ function _modular_geometry(@nospecialize(data::_GWData), c, weights, active)
   if n_weights > 0
     Cinv = cartan_matrix_inverse(dynkin_type(data.variety))
     fiber_scale = Int(foldl(lcm, (denominator(x) for x in Cinv); init=1))
+    scaled_inverse = Int.(fiber_scale * Cinv)
     for (j, weight) in enumerate(weights)
       for (i, w_inverse) in enumerate(data.inverse_representatives)
-        scaled = (fiber_scale * Cinv) * coefficients(weight * w_inverse)
-        all(isinteger, scaled) || error("nonintegral scaled fiber character")
-        fiber_forms[:, j, i] .= Int.(scaled)
+        fiber_forms[:, j, i] .= scaled_inverse * coefficients(weight * w_inverse)
       end
       for (q, root) in enumerate(data.nonparabolic_indices)
         splittings[j, q] = _root_coroot_pairing(weight, data.positive_coroots[root])
@@ -186,10 +187,14 @@ function _modular_geometry(@nospecialize(data::_GWData), c, weights, active)
   end
   plans = [_billey_plan(data, class).steps for class in active]
   positions = Dict(class => k for (k, class) in enumerate(active))
-  divisors = Tuple{Int,Int}[
-    (degree, positions[_class_index(data, data.generators[node])])
-    for (node, degree) in zip(marked_nodes(data.variety), c) if !iszero(degree)
-  ]
+  divisors = if any(==(1), data.codimensions[active])
+    Tuple{Int,Int}[
+      (degree, positions[_class_index(data, data.generators[node])])
+      for (node, degree) in zip(marked_nodes(data.variety), c)
+    ]
+  else
+    Tuple{Int,Int}[]
+  end
   _ModularGeometry(n_colors, root_forms, word_forms, words, copy(data.codimensions),
     endpoints,
     reverse_roots, copy(data.root_pairings), curves, fiber_forms, fiber_scale,
@@ -230,11 +235,16 @@ struct _ModularTypes
   index_terms::Union{Nothing,Vector{Vector{NTuple{3,Int}}}}
 end
 
-"""Build degree convolutions and edge types for the downward closure of `betas`."""
-function _modular_types(
-  @nospecialize(data::_GWData), geometry::_ModularGeometry, betas, weights
-)
-  seen = Set{Vector{Int}}([zeros(Int, size(geometry.curves, 1))])
+"""
+    _degree_set(rank, betas)
+
+Downward closure of `betas` with zero, sorted by coordinate sum, as
+`(vectors, index, positive_splits, inner_splits)`. Splits are the ordered
+decompositions of each degree into a nonzero first part and, for inner splits,
+a nonzero second part.
+"""
+function _degree_set(rank, betas)
+  seen = Set{Vector{Int}}([zeros(Int, rank)])
   for beta in betas, corner in CartesianIndices(Tuple(beta .+ 1))
     push!(seen, collect(Tuple(corner)) .- 1)
   end
@@ -250,6 +260,15 @@ function _modular_types(
     push!(positive[d], (left, right))
     right == 1 || push!(inner[d], (left, right))
   end
+  vectors, index, positive, inner
+end
+
+"""Build degree convolutions and edge types for the downward closure of `betas`."""
+function _modular_types(
+  @nospecialize(data::_GWData), geometry::_ModularGeometry, betas, weights
+)
+  vectors, index, positive, inner = _degree_set(size(geometry.curves, 1), betas)
+  n_degrees = length(vectors)
   n_roots, n_colors = size(geometry.endpoints)
   roots, covers = Int[], Int[]
   lookup = Dict{Tuple{Int,Int},Int}()
@@ -544,17 +563,22 @@ function _modular_edges(modulus::_Modulus, geometry::_ModularGeometry, types::_M
   end
   _minv!(modulus, denominators, UInt64[])
   factors = _mmul.(Ref(modulus), numerators, denominators)
+  alphas = _mto.(Ref(modulus), values)
+  inverse_alphas = copy(alphas)
+  _minv!(modulus, vec(inverse_alphas), UInt64[])
+  inverse_covers = _mto.(Ref(modulus), collect(1:maximum(types.covers; init=0)))
+  _minv!(modulus, inverse_covers, UInt64[])
   for i in 1:n_colors, a in 1:n_types
     q, k = types.roots[a], types.covers[a]
-    alpha = _mto(modulus, values[q, i])
+    alpha = alphas[q, i]
     factor = factors[types.group[a, i]]
-    inverse_weight = _mmul(modulus, _mto(modulus, -k), _minv(modulus, alpha))
+    inverse_weight = _mmul(modulus, _mto(modulus, -k), inverse_alphas[q, i])
     u[a, i] = inverse_weight
     weight_squared[a, i] = _mmul(modulus, inverse_weight, inverse_weight)
     euler_weight[a, i] = _mmul(modulus, euler[i], inverse_weight)
     # -1/u = alpha/k.
     edge_quotient[a, i] = _mmul(
-      modulus, factor, _mmul(modulus, alpha, _minv(modulus, _mto(modulus, k)))
+      modulus, factor, _mmul(modulus, alpha, inverse_covers[k])
     )
     edge_endpoint[a, i] = _mmul(modulus, factor, euler[types.endpoint[a, i]])
   end
@@ -782,16 +806,160 @@ function _rational_reconstruction(r::BigInt, modulus::BigInt)
 end
 
 """
+    _ModularPlan
+
+What to compute for a list of curve classes. `vectors` is their downward
+closure, with anticanonical degrees `chern` and the basis pairs `pairs` whose
+two-point invariants the grading allows. Classes in `requested` are returned.
+Those in `localized` are localized; the classes in `determined` follow from
+smaller ones by associativity, in increasing order. The recursion localizes
+over `types`, for insertions from `sources`, with `requests` as in
+[`GromovWittenFlags._modular_root_sums`](@ref).
+"""
+struct _ModularPlan
+  vectors::Vector{Vector{Int}}
+  inner_splits::Vector{Vector{NTuple{2,Int}}}
+  chern::Vector{Int}
+  pairs::Vector{Vector{NTuple{2,Int}}}
+  requested::Vector{Int}
+  localized::Vector{Int}
+  determined::Vector{Int}
+  types::_ModularTypes
+  sources::Vector{Int}
+  requests::Vector{Vector{NTuple{3,Int}}}
+end
+
+"""
+    _modular_plan(data, geometry, modulus, classical, selected, dim, c, weights,
+      beta_list; memory)
+
+Decide by rank computations modulo one prime which classes to localize.
+`classical` holds the products with divisors, or is `nothing` if there is only
+one divisor. Every class is localized if the tables of two-point invariants of
+the downward closure do not fit in `memory`.
+"""
+function _modular_plan(@nospecialize(data::_GWData), geometry::_ModularGeometry,
+  modulus::_Modulus, classical, selected, dim, c, weights, beta_list; memory)
+  codimensions = geometry.codimensions[geometry.active[selected]]
+  allowed(beta) =
+    _quantum_pairs(codimensions, Base.Checked.checked_add(dim - 1, _curve_degree(c, beta)))
+  betas = [
+    beta for beta in beta_list if
+    !all(iszero, beta) && !iszero(_curve_degree(c, beta)) && !isempty(allowed(beta))
+  ]
+  vectors, index, _, inner = _degree_set(length(c), betas)
+  chern = [_curve_degree(c, v) for v in vectors]
+  pairs = [all(iszero, v) ? NTuple{2,Int}[] : allowed(v) for v in vectors]
+  requested = [index[beta] for beta in betas]
+  associative =
+    classical !== nothing &&
+    2 * sizeof(UInt64) * length(vectors) * length(selected)^2 <= memory
+  localized, determined = Int[], Int[]
+  needed = falses(length(vectors))
+  needed[requested] .= true
+  for d in length(vectors):-1:2
+    needed[d] && !isempty(pairs[d]) || continue
+    if associative &&
+      _associativity_system(modulus, classical, vectors[d], pairs[d]) !== nothing
+      push!(determined, d)
+      for (left, _) in inner[d]
+        needed[left] = true
+      end
+    else
+      push!(localized, d)
+    end
+  end
+  reverse!(localized)
+  reverse!(determined)
+  types = _modular_types(data, geometry, vectors[localized], weights)
+  sources = _branch_pair_sources(
+    unique(reduce(vcat, pairs[localized];
+      init=NTuple{2,Int}[])),
+  )
+  channel = Dict(source => k for (k, source) in enumerate(sources))
+  requests = [NTuple{3,Int}[] for _ in types.vectors]
+  output = 0
+  for d in localized, (i, j) in pairs[d]
+    source, other = haskey(channel, j) ? (j, i) : (i, j)
+    output += 1
+    push!(requests[types.index[vectors[d]]], (output, selected[other], channel[source]))
+  end
+  _ModularPlan(vectors, inner, chern, pairs, requested, localized, determined, types,
+    sources, requests)
+end
+
+"""
+Two-point invariants of the localized classes of a plan, concatenated in the
+order of `plan.localized` and `plan.pairs`. Insertion channels are split into
+batches whose recursion arrays fit in `memory` bytes.
+"""
+function _modular_localized(modulus::_Modulus, geometry::_ModularGeometry,
+  plan::_ModularPlan, edges, evaluation::_ModularEvaluation, selected, memory)
+  n_out = sum(d -> length(plan.pairs[d]), plan.localized; init=0)
+  invariants = zeros(UInt64, n_out)
+  n_out == 0 && return invariants
+  sources = plan.sources
+  batch = max(1, memory ÷ _modular_channel_bytes(plan.types, geometry.colors) - 1)
+  for first_source in 1:batch:length(sources)
+    chosen = first_source:min(length(sources), first_source + batch - 1)
+    marks = evaluation.table[:, selected[sources[chosen]]]
+    shifted = [
+      NTuple{3,Int}[
+        (o, col, ch - first(chosen) + 1) for (o, col, ch) in r if ch in chosen
+      ] for r in plan.requests
+    ]
+    partial = _modular_root_sums(
+      modulus, plan.types, edges, evaluation, marks, shifted, n_out
+    )
+    invariants .= _madd.(Ref(modulus), invariants, partial)
+  end
+  invariants
+end
+
+"""
+Two-point invariants of the requested classes of a plan, in their order, from
+the output of [`GromovWittenFlags._modular_localized`](@ref). The determined
+classes are solved for in increasing order, so all smaller ones are known.
+"""
+function _modular_requested(modulus::_Modulus, classical, plan::_ModularPlan, localized)
+  values = Dict{Int,Vector{UInt64}}()
+  offset = 0
+  for d in plan.localized
+    values[d] = localized[(offset + 1):(offset + length(plan.pairs[d]))]
+    offset += length(plan.pairs[d])
+  end
+  if !isempty(plan.determined)
+    two_point = Dict(
+      d => _modular_two_point(modulus, classical, plan.pairs[d], values[d]) for
+      d in plan.localized
+    )
+    for d in plan.determined
+      system = _associativity_system(modulus, classical, plan.vectors[d], plan.pairs[d])
+      system === nothing && error("associativity is singular modulo a prime")
+      values[d] = _solve_associativity(modulus, classical, system, plan.vectors, plan.chern,
+        plan.inner_splits[d], two_point)
+      two_point[d] = _modular_two_point(modulus, classical, plan.pairs[d], values[d])
+    end
+  end
+  reduce(vcat, (values[d] for d in plan.requested); init=UInt64[])
+end
+
+"""
     _modular_quantum_values(data, dim, c, weights, beta_list; memory, progress)
 
 Compute residues of the classical pairings and all requested two-point
-invariants for independent (torus point, prime) runs. Values reconstructed
-from the earlier runs must agree with every residue of the next run, at a
-different torus point and prime; otherwise another run is added. The
-invariants are constant in the torus, so a torus-dependent error cannot pass.
-Return `(active, metric, classical, selected, invariants, runs)` with exact
-rational matrices on the active classes and a dictionary from curve class to
-values in `_quantum_pairs` order.
+invariants for independent (torus point, prime) runs. Classes that
+associativity determines are solved for within each run, from the localized
+ones. Values reconstructed from the earlier runs must agree with every
+residue of the next run, at a different torus point and prime; otherwise
+another run is added. The invariants are constant in the torus, so a
+torus-dependent error cannot pass.
+Return `(active, metric, classical, selected, invariants, runs, determined)`
+with exact rational matrices on the active classes, a dictionary from curve
+class to values in `_quantum_pairs` order, and the number of classes, requested
+or not, that associativity determined. `memory` bounds, in bytes, the recursion
+arrays and separately the two-point tables used by associativity; if the
+latter do not fit, every class is localized.
 """
 function _modular_quantum_values(@nospecialize(data::_GWData), dim::Int, c, weights,
   beta_list;
@@ -816,10 +984,7 @@ function _modular_quantum_values(@nospecialize(data), geometry::_ModularGeometry
     column in row:n_classes if codims[row] + codims[column] == dim - 1
   ]
   selected = nothing
-  types = nothing
-  requests = nothing
-  sources = Int[]
-  blocks = Tuple{Vector{Int},Vector{NTuple{2,Int}}}[]
+  plan = nothing
   residues = Vector{Vector{UInt64}}()
   primes = UInt64[]
   seed = -1
@@ -839,53 +1004,23 @@ function _modular_quantum_values(@nospecialize(data), geometry::_ModularGeometry
       else
         _modular_rank_profile(modulus, metric)
       end
-      if selected === nothing
-        selected = profile
-        basis_codimensions = codims[selected]
-        for beta in beta_list
-          all(iszero, beta) && continue
-          c_beta = _curve_degree(c, beta)
-          iszero(c_beta) && continue
-          pairs = _quantum_pairs(
-            basis_codimensions, Base.Checked.checked_add(dim - 1, c_beta)
-          )
-          isempty(pairs) || push!(blocks, (beta, pairs))
-        end
-        all_pairs = unique(vcat(NTuple{2,Int}[], (last(b) for b in blocks)...))
-        sources = _branch_pair_sources(all_pairs)
-        types = _modular_types(data, geometry, first.(blocks), weights)
-        requests = [NTuple{3,Int}[] for _ in types.vectors]
-        output = 0
-        channel = Dict(source => k for (k, source) in enumerate(sources))
-        for (beta, pairs) in blocks, (i, j) in pairs
-          source = j in sources ? j : i
-          other = source == j ? i : j
-          output += 1
-          push!(requests[types.index[beta]], (output, selected[other], channel[source]))
-        end
-      end
+      selected === nothing && (selected = profile)
       profile == selected || error("modular basis selection differs between primes")
-      edges = _modular_edges(modulus, geometry, types, values, fibers, evaluation.euler)
-      n_out = sum(length(last(b)) for b in blocks; init=0)
-      invariants = zeros(UInt64, n_out)
-      if n_out > 0
-        per_channel = _modular_channel_bytes(types, geometry.colors)
-        batch = max(1, memory ÷ per_channel - 1)
-        for first_source in 1:batch:length(sources)
-          chosen = first_source:min(length(sources), first_source + batch - 1)
-          marks = evaluation.table[:, selected[sources[chosen]]]
-          shifted = [
-            NTuple{3,Int}[
-              (o, col, ch - first(chosen) + 1)
-              for (o, col, ch) in r if ch in chosen
-            ] for r in requests
-          ]
-          partial = _modular_root_sums(
-            modulus, types, edges, evaluation, marks, shifted, n_out
-          )
-          invariants .= _madd.(Ref(modulus), invariants, partial)
-        end
+      products = if plan === nothing ? length(c) > 1 : !isempty(plan.determined)
+        _modular_products(modulus, geometry, evaluation, metric, selected, dim)
+      else
+        nothing
       end
+      if plan === nothing
+        plan = _modular_plan(data, geometry, modulus, products, selected, dim, c, weights,
+          beta_list; memory)
+      end
+      edges = _modular_edges(
+        modulus, geometry, plan.types, values, fibers, evaluation.euler
+      )
+      localized = _modular_localized(modulus, geometry, plan, edges, evaluation, selected,
+        memory)
+      invariants = _modular_requested(modulus, products, plan, localized)
       vcat([metric[row, column] for (row, column) in metric_pattern],
         [chern[row, column] for (row, column) in chern_pattern], invariants)
     catch exception
@@ -911,11 +1046,13 @@ function _modular_quantum_values(@nospecialize(data), geometry::_ModularGeometry
     end
     invariants = Dict{Vector{Int},Vector{_BigRational}}()
     offset = n_metric + n_chern
-    for (beta, pairs) in blocks
-      invariants[beta] = recovered[(offset + 1):(offset + length(pairs))]
-      offset += length(pairs)
+    for d in plan.requested
+      n_pairs = length(plan.pairs[d])
+      invariants[plan.vectors[d]] = recovered[(offset + 1):(offset + n_pairs)]
+      offset += n_pairs
     end
-    return (; active, metric, classical=chern, selected, invariants, runs=length(residues))
+    return (; active, metric, classical=chern, selected, invariants, runs=length(residues),
+      determined=length(plan.determined))
   end
   error("modular reconstruction did not stabilize after $max_runs runs")
 end

@@ -173,8 +173,8 @@ the caller. [`evaluate`](@ref) specializes Novikov variables; broadcasting
 `evaluate.(result.matrix)` sets every variable to one.
 
 For a zero locus, ambient Schubert restrictions are reduced modulo the radical
-of the intersection pairing. The ambient subspace need not be preserved by the
-full quantum product; nonambient cohomology is excluded. Grading is complex
+of the intersection pairing. Quantum products of ambient classes are ambient,
+but nonambient cohomology is excluded. Grading is complex
 codimension minus half the target dimension.
 
 Explicit `betas` define a finite truncation: include zero for the classical
@@ -189,12 +189,14 @@ the default `:trees` uses explicit graph enumeration. `progress` may be a
 callback receiving degree/state information from the branch backend.
 
 Set `algorithm=:modular` for the fastest backend. One branch recursion covers
-every requested curve class at once, with all insertions as linear channels,
-modulo primes just below `2^62`. Each run uses a new torus point and a new
-prime. Rationals reconstructed from the earlier runs must reproduce every
-residue of the next run, so the result, like the default, agrees at two
-independent torus points; this is a consistency check, not a proof.
-The recursion arrays use at most about 1 GiB at a time.
+all curve classes that need localization at once, with all insertions as linear
+channels, modulo primes just below `2^62`. In Picard rank at least two,
+associativity determines most other classes from smaller ones. Each run uses a
+new torus point and a new prime. Rationals reconstructed from the earlier runs
+must reproduce every residue of the next run, so the result, like the default,
+agrees at two independent torus points; this is a consistency check, not a proof.
+The recursion arrays, and the tables for associativity, use at most about 1 GiB
+each at a time.
 
 Set `arithmetic=:certified` to use the branch backend over independent prime
 fields, with proved denominator and magnitude bounds and deterministic rational

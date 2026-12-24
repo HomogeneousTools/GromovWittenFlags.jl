@@ -55,7 +55,8 @@ end
       algorithm=:modular),
     small_quantum_multiplication(F; bundle=twist, betas=[[0, 0], [1, 0]]))
 
-  # Splitting the insertion channels into batches changes no residue.
+  # Splitting the insertion channels into batches changes no residue. Without
+  # memory for the tables of associativity every class is localized.
   Z = zero_locus("40G1.5x337")
   data = GWF._gw_data(ambient_variety(Z))
   dim, c, weights = GWF._complete_intersection_data(data, defining_bundle(Z))
@@ -63,6 +64,7 @@ end
   whole = GWF._modular_quantum_values(data, dim, c, weights, betas)
   batched = GWF._modular_quantum_values(data, dim, c, weights, betas; memory=1)
   @test whole.invariants == batched.invariants && whole.metric == batched.metric
+  @test whole.determined == 14 && batched.determined == 0
 
   @test_throws ArgumentError small_quantum_multiplication(P1; algorithm=:modular,
     arithmetic=:certified)
