@@ -19,7 +19,8 @@ root data. The files follow this order:
 | Fixed graphs | `FreeTrees.jl`, `TreeSymmetries.jl`, `Colorings.jl`, `BudgetColorings.jl`, `DecoratedTrees.jl` | Tree orbits, stabilizers, and borrowed workspaces |
 | Numeric kernels | `ExactSums.jl`, `Localization.jl` | Exact torus values, restrictions, and vertex/edge contributions |
 | Branch recursion | `BranchLocalization.jl` | Degree convolutions and labeled marks |
-| Modular recursion | `ModularQuantum.jl` | All curve classes at once, modulo 62-bit primes |
+| Modular recursion | `ModularQuantum.jl` | All localized curve classes at once, modulo 62-bit primes |
+| Associativity | `Associativity.jl` | Two-point invariants determined by smaller curve classes |
 | Certified arithmetic | `CertifiedArithmetic.jl`, `CertifiedDenominators.jl`, `CertifiedLocalization.jl` | Formal bounds, modular recovery and checkpoints |
 | Shared insertions | `QuantumBlocks.jl` | Two-point blocks with shared graph enumeration |
 | Public invariants | `Invariants.jl` | Input guards, dimension axiom, and specialization orchestration |

@@ -38,6 +38,7 @@ const QQ = Rational{BigInt}
   include("classical_compression.jl")
   include("quantum.jl")
   include("modular_quantum.jl")
+  include("associativity.jl")
   include("monodromy.jl")
   include("paper_examples.jl")
   if get(ENV, "GWFLAGS_EXTENDED_TESTS", "false") == "true"

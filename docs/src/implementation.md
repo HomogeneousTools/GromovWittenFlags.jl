@@ -44,13 +44,22 @@ checksum. Historical reproducibility snapshots are preserved.
 ## Modular layer
 
 `ModularQuantum.jl` evaluates the branch recurrences once over the downward
-closure of all requested curve classes. All insertion sources share the
+closure of all curve classes that need localization. All insertion sources share the
 mark-free channel. Arithmetic uses Montgomery residues modulo primes just
 below `2^62`, with 128-bit lazy accumulation. Torus-independent geometry is
 extracted into plain integer arrays, so these kernels are compiled once.
 Each run uses another torus point and prime; rationals reconstructed from the
 earlier runs must reproduce every residue of the next run. Exact assembly
 then reuses the ordinary path.
+
+`Associativity.jl` finds the other classes. Quantum multiplications by two
+divisors commute, which gives linear equations for the two-point invariants of
+a curve class in terms of smaller classes, as in the first reconstruction
+theorem of Kontsevich and Manin
+([MR1291244](https://mathscinet.ams.org/mathscinet/relay-station?mr=1291244)).
+A class is left out of the localization only if the matrix of these equations
+has full column rank, so that the invariants are the unique solution. The
+equations are derived at [`GromovWittenFlags._associativity_system`](@ref).
 
 ## Branch and certified layers
 

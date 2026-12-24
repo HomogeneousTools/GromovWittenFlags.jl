@@ -22,6 +22,8 @@ The [manual](docs/src/index.md) describes the stability boundary.
   primes and rational reconstruction checked at an independent torus point.
   It recomputes all 2,211 quantum systems of the Fanobase zero-locus
   catalogue, in agreement with the published data; see `benchmark/catalogue`.
+  In Picard rank at least two, most curve classes are not localized but solved
+  for exactly from smaller ones by associativity.
 
 ### Changed
 
