@@ -54,9 +54,9 @@ pairings, and the moment graph. Fixed-point colors are indices into its
 representative vector. An edge root is an index into `nonparabolic_indices`,
 expressed in the source color's root frame.
 
-The heterogeneous global variety cache ends at a typed function barrier.
-Arithmetic kernels dispatch on the concrete root datum and scalar type.
-Torus-independent root coordinates use fixed-size integer vectors;
+Dynkin types are values, so no method is specialized on the root datum and a
+new ambient type compiles nothing. Arithmetic kernels dispatch on the scalar
+type. Torus-independent root coordinates are integer vectors;
 specialization evaluates their integral linear forms before converting to
 exact rationals. Positive-degree quantum pair blocks use Nemo's FLINT-backed
 `QQFieldElem` internally, then convert checked coefficients to `Rational{BigInt}`
@@ -64,8 +64,7 @@ before matrix assembly. Classical and scalar tree sums use `Rational{BigInt}`.
 Rational branch recursion uses FLINT for scalar and pair computations.
 Machine-integer degree bounds use checked arithmetic.
 
-The heterogeneous variety dictionary and large-tree tuple encodings are
-deliberate boundaries. Hot arithmetic does not use `Any`-typed fields. A torus
+The large-tree tuple encodings are a deliberate boundary. Hot arithmetic does not use `Any`-typed fields. A torus
 evaluation stores the fiber values and splittings needed by its own target;
 it does not retain the input weight list or an unused copy of tangent Euler
 classes. Twisted and untwisted evaluations share the same concrete scalar-based

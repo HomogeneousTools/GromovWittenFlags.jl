@@ -30,7 +30,7 @@ end
     small_quantum_multiplication(P1).matrix
   @test evaluate.(small_quantum_multiplication(P1; betas=[[0]]).matrix) == [0 0; 2 0]
 
-  F = full_flag_variety(TypeA{2})
+  F = full_flag_variety(TypeA(2))
   @test evaluate.(small_quantum_multiplication(F).matrix) ==
     [0 2 2 0 0 4; 2 0 0 2 0 0; 2 0 0 0 2 0; 0 2 4 0 0 2; 0 4 2 0 0 2; 0 0 0 2 2 0]
 

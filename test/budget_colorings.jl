@@ -65,7 +65,7 @@ function decorated_signatures(data, levels, beta, root; pruned)
 end
 
 @testset "Curve-budget pruning preserves decorated orbits" begin
-  examples = (projective_space(2), Gr(2, 4), full_flag_variety(TypeA{2}),
+  examples = (projective_space(2), Gr(2, 4), full_flag_variety(TypeA(2)),
     product(projective_space(1), projective_space(2)))
   for X in examples
     data = GWF._gw_data(X)
@@ -85,7 +85,7 @@ end
 
 @testset "Six-vertex multigraded decorated orbits" begin
   examples = (product(ntuple(_ -> projective_space(1), 4)...),
-    product(full_flag_variety(TypeA{2}), projective_space(1), projective_space(1)))
+    product(full_flag_variety(TypeA(2)), projective_space(1), projective_space(1)))
   for X in examples
     data = GWF._gw_data(X)
     for coordinates in Iterators.product(ntuple(_ -> 0:5, 4)...)
