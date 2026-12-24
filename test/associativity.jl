@@ -102,8 +102,8 @@ end
   X = product(product(P1, P1), P2)
   # One divisor has no commutators.
   @test determined(Gr(2, 5)) == 0
-  @test determined(full_flag_variety(TypeA{3})) == 16
-  @test determined(full_flag_variety(TypeB{2})) == 3
+  @test determined(partial_flag_variety("A3", 1:3)) == 16
+  @test determined(partial_flag_variety("B2", 1:2)) == 3
   @test determined(X; bundle=line_bundle(X, [1, 1, 1])) == 15
   # Divisors do not generate the cohomology of a quadric fourfold.
   Y = product(P1, Gr(2, 4))
