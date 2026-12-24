@@ -44,9 +44,15 @@ All 2,211 systems agree with the release in every field.
 | `:modular`, first version | 583 s | 1,087 s | 854 s | 3.3 GiB |
 | `:modular`, lazy reduction and one metric inverse | 336 s | 459 s | 453 s | 2.3 GiB |
 | same, with Semisimple.jl#26 and PartialFlagVarieties.jl#55 | 146 s | 9 s | 389 s | 2.5 GiB |
+| `:modular` with associativity, released packages | 216 s | 424 s | 55 s | 2.1 GiB |
+| same, with Semisimple.jl#26 and PartialFlagVarieties.jl#55 | 63 s | 9 s | 37 s | 2.2 GiB |
 
 Compilation and computation are summed over workers. The matrix totals also
 exclude decoding the labels and the comparison itself.
+
+Repeated on the same day as the last row, the engine without associativity
+took 120 s, of which 318 s computation summed over workers. The slowest
+system went from 6.0 to 0.4 s, and `2070Z.62222wE` from 4.9 to 0.4 s.
 
 The baseline is a sample of 21 primary systems at evenly spaced quantiles of
 an estimated work measure, timed in one fresh process, including the
@@ -58,7 +64,7 @@ compilation each new Dynkin type triggers.
 | allocated | > 196 GB | 384 GB | 7 GB |
 | largest system `2070Z.62222wE` | not reached | 1,917 s | 5 s |
 
-On a single warm process the four largest sampled systems now take 0.4 to
-4.8 s with `:modular`. Interpolating between the sampled quantiles,
+On a single warm process the four largest sampled systems take 0.4 to
+4.8 s with `:modular` before associativity. Interpolating between the sampled quantiles,
 `:branches` would need about 15 hours of single-core time for the 802
 primary systems, roughly 40 hours for all 2,211, and `:trees` far longer.
