@@ -179,7 +179,7 @@ function _modular_geometry(@nospecialize(data::_GWData), c, weights, active)
         fiber_forms[:, j, i] .= Int.(scaled)
       end
       for (q, root) in enumerate(data.nonparabolic_indices)
-        splittings[j, q] = _root_coroot_pairing(weight, data.positive_coroots[root])
+        splittings[j, q] = coroot_pairing(weight, data.positive_coroots[root])
       end
     end
   end

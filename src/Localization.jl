@@ -135,7 +135,7 @@ function _gw_evaluation(data::_GWData, seed::Int, ::Type{T}=_BigRational;
           -sum(T(root_coordinates[i]) * point[i] for i in eachindex(point))
       end
       for (q, root) in enumerate(data.nonparabolic_indices)
-        splittings[j, q] = _root_coroot_pairing(weight, data.positive_coroots[root])
+        splittings[j, q] = coroot_pairing(weight, data.positive_coroots[root])
       end
     end
     for color in eachindex(tangent_euler)

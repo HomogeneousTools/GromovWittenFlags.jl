@@ -61,7 +61,7 @@ function _complete_intersection_data(data::_GWData, E)
   )
   if !certified
     for (q, root_index) in enumerate(data.nonparabolic_indices), λ in weights
-      degree_on_curve = _root_coroot_pairing(λ, data.positive_coroots[root_index])
+      degree_on_curve = coroot_pairing(λ, data.positive_coroots[root_index])
       degree_on_curve >= 0 || throw(
         ArgumentError(
           "the Euler-twist weight condition fails: pairing $degree_on_curve on invariant curve $q"
@@ -71,15 +71,6 @@ function _complete_intersection_data(data::_GWData, E)
   end
   c = Base.Checked.checked_sub.(anticanonical_degrees(data.variety), picard_degrees(det(E)))
   (dim, c, weights)
-end
-
-"""Evaluate a root or weight against a coroot using fundamental-weight coordinates."""
-_root_coroot_pairing(root::RootSpaceElem, coroot::RootSpaceElem) =
-  _root_coroot_pairing(WeightLatticeElem(root), coroot)
-
-function _root_coroot_pairing(weight::WeightLatticeElem, coroot::RootSpaceElem)
-  λ = coefficients(weight)
-  sum(λ[i] * coefficients(coroot)[i] for i in eachindex(λ))
 end
 
 """

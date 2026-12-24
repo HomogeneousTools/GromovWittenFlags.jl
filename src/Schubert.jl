@@ -111,7 +111,7 @@ function _build_gw_data(DT::DynkinType, X::PartialFlagVariety)
     result
   end
   pairings = [
-    _root_coroot_pairing(roots[i], coroots[j]) for i in nonparabolic, j in nonparabolic
+    coroot_pairing(roots[i], coroots[j]) for i in nonparabolic, j in nonparabolic
   ]
   _GWData(
     X, W, reps, rep_index, stabilizer, roots, coroots, nonparabolic, curves, steps,
