@@ -173,8 +173,8 @@ the caller. [`evaluate`](@ref) specializes Novikov variables; broadcasting
 `evaluate.(result.matrix)` sets every variable to one.
 
 For a zero locus, ambient Schubert restrictions are reduced modulo the radical
-of the intersection pairing. The ambient subspace need not be preserved by the
-full quantum product; nonambient cohomology is excluded. Grading is complex
+of the intersection pairing. Quantum products of ambient classes are ambient,
+but nonambient cohomology is excluded. Grading is complex
 codimension minus half the target dimension.
 
 Explicit `betas` define a finite truncation: include zero for the classical
