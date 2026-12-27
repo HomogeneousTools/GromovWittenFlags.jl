@@ -26,8 +26,8 @@ The [manual](docs/src/index.md) describes the stability boundary.
 ### Changed
 
 - Quantum assembly inverts the metric once instead of solving per curve class.
-- The quantum entry points are no longer specialized on the root datum, so a
-  new Dynkin type compiles less.
+- Requires Semisimple 2, where Dynkin types are values: no method is
+  specialized on the root datum, so a new Dynkin type compiles nothing.
 - Classical pairing matrices omit classes above the target dimension before
   reduction ([#14](https://github.com/HomogeneousTools/GromovWittenFlags.jl/pull/14)).
   Integration still visits every ambient fixed point. Nemo row reduction
