@@ -147,10 +147,8 @@ _int_columns(vectors, R) = isempty(vectors) ? zeros(Int, R, 0) : reduce(hcat, ve
 
 """
 Extract integer geometry for the active classes; `weights === nothing` is untwisted.
-Not specialized on the root datum: only Semisimple's own Weyl-group operations
-are compiled per Dynkin type.
 """
-function _modular_geometry(@nospecialize(data::_GWData), c, weights, active)
+function _modular_geometry(data::_GWData, c, weights, active)
   n_colors = length(data.representatives)
   n_roots = length(data.nonparabolic_indices)
   R = length(data.generators)
@@ -231,7 +229,7 @@ end
 
 """Build degree convolutions and edge types for the downward closure of `betas`."""
 function _modular_types(
-  @nospecialize(data::_GWData), geometry::_ModularGeometry, betas, weights
+  data::_GWData, geometry::_ModularGeometry, betas, weights
 )
   seen = Set{Vector{Int}}([zeros(Int, size(geometry.curves, 1))])
   for beta in betas, corner in CartesianIndices(Tuple(beta .+ 1))
@@ -792,7 +790,7 @@ Return `(active, metric, classical, selected, invariants, runs)` with exact
 rational matrices on the active classes and a dictionary from curve class to
 values in `_quantum_pairs` order.
 """
-function _modular_quantum_values(@nospecialize(data::_GWData), dim::Int, c, weights,
+function _modular_quantum_values(data::_GWData, dim::Int, c, weights,
   beta_list;
   memory=2^30, progress=nothing, max_runs=12)
   active = findall(<=(dim), data.codimensions)
@@ -801,7 +799,7 @@ function _modular_quantum_values(@nospecialize(data::_GWData), dim::Int, c, weig
     memory, progress, max_runs)
 end
 
-function _modular_quantum_values(@nospecialize(data), geometry::_ModularGeometry,
+function _modular_quantum_values(data, geometry::_ModularGeometry,
   dim, c, weights, beta_list; memory, progress, max_runs)
   active = geometry.active
   n_classes = length(active)
