@@ -1,7 +1,7 @@
 @testset "Recursive branch localization" begin
   P1, P2, P3 = projective_space(1), projective_space(2), projective_space(3)
   product_space = product(P1, P1)
-  flag = full_flag_variety(TypeA{2})
+  flag = full_flag_variety(TypeA(2))
   grass = Gr(2, 4)
   cases = (
     (P1, [], [1], nothing, 1),
@@ -27,7 +27,7 @@
 
   # Both arithmetic implementations use the same recursion, compared with
   # the independent enumerator at individual torus points, not only after summation.
-  for X in (P2, full_flag_variety(TypeB{2}), full_flag_variety(TypeG2))
+  for X in (P2, full_flag_variety(TypeB(2)), full_flag_variety(TypeG2))
     data = GWF._gw_data(X)
     beta = X == P2 ? [2] : [1, 0]
     classes = [1, length(data.representatives)]

@@ -33,7 +33,7 @@ end
     a.matrix == b.matrix
   targets = Any[
     projective_space(2), Gr(2, 4), product(projective_space(1), projective_space(2)),
-    full_flag_variety(TypeA{2}), full_flag_variety(TypeB{2}),
+    full_flag_variety(TypeA(2)), full_flag_variety(TypeB(2)),
     zero_locus(line_bundle(projective_space(5), 3)),
     zero_locus("2040.88"), zero_locus("40G1.5x337"), zero_locus("H1.5"),
   ]

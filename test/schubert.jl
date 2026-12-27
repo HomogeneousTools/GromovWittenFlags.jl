@@ -31,7 +31,7 @@
   @test length(schubert_class(G, [2])) == 1
   @test length.(schubert_classes(G)) == [0, 1, 2, 2, 3, 4]
 
-  for X in (full_flag_variety(TypeB{2}), full_flag_variety(TypeG2),
+  for X in (full_flag_variety(TypeB(2)), full_flag_variety(TypeG2),
     product(projective_space(1), projective_space(2)))
     @test length(schubert_classes(X)) == euler_characteristic(X)
     @test length(point_class(X)) == dimension(X)

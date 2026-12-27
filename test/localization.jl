@@ -55,7 +55,7 @@ function marked_orbit_invariant(evaluation, classes, beta)
 end
 
 @testset "Schubert recurrence versus literal subwords" begin
-  for X in (full_flag_variety(TypeA{3}), full_flag_variety(TypeB{2}),
+  for X in (full_flag_variety(TypeA(3)), full_flag_variety(TypeB(2)),
     full_flag_variety(TypeG2), Gr(2, 4), product(projective_space(1), projective_space(1)))
     data = GWF._gw_data(X)
     evaluation = GWF._gw_evaluation(data, 0)
@@ -75,7 +75,7 @@ end
 @testset "Labeled marks and vertex cache" begin
   P1 = projective_space(1)
   P2 = projective_space(2)
-  F = full_flag_variety(TypeA{2})
+  F = full_flag_variety(TypeA(2))
   P3 = projective_space(3)
   cases = (
     (P1, [], [1], nothing),
@@ -187,7 +187,7 @@ end
 end
 
 @testset "Degree DFS versus Cartesian enumeration" begin
-  data = GWF._gw_data(full_flag_variety(TypeA{2}))
+  data = GWF._gw_data(full_flag_variety(TypeA(2)))
   for roots in ([1, 1], [1, 2], [1, 3], [3, 3]),
     beta in ([0, 0], [1, 1], [2, 1], [2, 2], [3, 2])
 

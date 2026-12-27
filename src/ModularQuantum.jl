@@ -142,28 +142,25 @@ struct _ModularGeometry
   divisors::Vector{Tuple{Int,Int}}
 end
 
-"""Columns of simple-root coordinates; specialized on the rank only."""
-_int_columns(vectors::AbstractVector{SVector{R,Int}}) where {R} =
-  reshape(collect(reinterpret(Int, vectors)), R, length(vectors))
+"""Columns of simple-root coordinates, as an integer matrix with `R` rows."""
+_int_columns(vectors, R) = isempty(vectors) ? zeros(Int, R, 0) : reduce(hcat, vectors)
 
 """
 Extract integer geometry for the active classes; `weights === nothing` is untwisted.
-Not specialized on the root datum: only Semisimple's own Weyl-group operations
-are compiled per Dynkin type.
 """
-function _modular_geometry(@nospecialize(data::_GWData), c, weights, active)
+function _modular_geometry(data::_GWData, c, weights, active)
   n_colors = length(data.representatives)
   n_roots = length(data.nonparabolic_indices)
   R = length(data.generators)
   acted = data.root_coordinates[:, data.nonparabolic_indices]
-  root_forms = reshape(_int_columns(vec(permutedims(acted))), R, n_roots, n_colors)
+  root_forms = reshape(_int_columns(vec(permutedims(acted)), R), R, n_roots, n_colors)
   endpoints = permutedims(data.steps)
   edge_roots = data.edge_roots
   reverse_roots = Matrix{Int}(undef, n_roots, n_colors)
   for i in 1:n_colors, q in 1:n_roots
     reverse_roots[q, i] = edge_roots[endpoints[q, i]][i]
   end
-  word_forms = Matrix{Int}[_int_columns(roots) for roots in data.word_roots]
+  word_forms = Matrix{Int}[_int_columns(roots, R) for roots in data.word_roots]
   words = Vector{Int}[Int.(word(w)) for w in data.representatives]
   curves = reduce(hcat, data.curve_classes; init=zeros(Int, length(c), 0))
   n_weights = weights === nothing ? 0 : length(weights)
@@ -180,7 +177,7 @@ function _modular_geometry(@nospecialize(data::_GWData), c, weights, active)
         fiber_forms[:, j, i] .= Int.(scaled)
       end
       for (q, root) in enumerate(data.nonparabolic_indices)
-        splittings[j, q] = _root_coroot_pairing(weight, data.positive_coroots[root])
+        splittings[j, q] = coroot_pairing(weight, data.positive_coroots[root])
       end
     end
   end
@@ -232,7 +229,7 @@ end
 
 """Build degree convolutions and edge types for the downward closure of `betas`."""
 function _modular_types(
-  @nospecialize(data::_GWData), geometry::_ModularGeometry, betas, weights
+  data::_GWData, geometry::_ModularGeometry, betas, weights
 )
   seen = Set{Vector{Int}}([zeros(Int, size(geometry.curves, 1))])
   for beta in betas, corner in CartesianIndices(Tuple(beta .+ 1))
@@ -793,7 +790,7 @@ Return `(active, metric, classical, selected, invariants, runs)` with exact
 rational matrices on the active classes and a dictionary from curve class to
 values in `_quantum_pairs` order.
 """
-function _modular_quantum_values(@nospecialize(data::_GWData), dim::Int, c, weights,
+function _modular_quantum_values(data::_GWData, dim::Int, c, weights,
   beta_list;
   memory=2^30, progress=nothing, max_runs=12)
   active = findall(<=(dim), data.codimensions)
@@ -802,7 +799,7 @@ function _modular_quantum_values(@nospecialize(data::_GWData), dim::Int, c, weig
     memory, progress, max_runs)
 end
 
-function _modular_quantum_values(@nospecialize(data), geometry::_ModularGeometry,
+function _modular_quantum_values(data, geometry::_ModularGeometry,
   dim, c, weights, beta_list; memory, progress, max_runs)
   active = geometry.active
   n_classes = length(active)

@@ -33,9 +33,9 @@
   @test expected_gromov_witten_degree(Z, [1, 0], 3) == 6
   @test expected_gromov_witten_degree(Z, [0, 0, 1], 3) == 5
   @test fano_curve_classes(Z) == (1, GWF._compact_beta_vectors([2, 1], 5))
-  F = full_flag_variety(TypeA{2})
+  F = full_flag_variety(TypeA(2))
   @test gromov_witten_invariant(F, fill(point_class(F), 2), [1, 1]) == 1
-  B = full_flag_variety(TypeB{2})
+  B = full_flag_variety(TypeB(2))
   @test gromov_witten_invariant(B, [schubert_class(B, [1]), point_class(B)], [1, 0]) == 1
 
   P3 = projective_space(3)

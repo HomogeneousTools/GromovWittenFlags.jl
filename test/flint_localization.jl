@@ -2,7 +2,7 @@
   P3 = projective_space(3)
   examples = ((projective_space(2), [1], nothing),
     (Gr(2, 4), [1], nothing),
-    (full_flag_variety(TypeA{2}), [1, 1], nothing),
+    (full_flag_variety(TypeA(2)), [1, 1], nothing),
     (P3, [1], line_bundle(P3, 3)))
   for (X, beta, bundle) in examples
     data = GWF._gw_data(X)

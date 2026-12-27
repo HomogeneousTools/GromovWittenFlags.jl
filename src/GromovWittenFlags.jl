@@ -29,8 +29,7 @@ using Semisimple:
   RootSystem, rank, weyl_group, right_coset_reps, fundamental_weight,
   coefficients, positive_roots, positive_coroots, reflect,
   cartan_matrix_inverse, freudenthal_formula, simple_root, word, gen,
-  bruhat_descendants
-using StaticArrays: SVector
+  bruhat_descendants, coroot_pairing
 
 export schubert_classes, schubert_class, point_class
 export expected_gromov_witten_degree, gromov_witten_invariant

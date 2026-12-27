@@ -41,7 +41,7 @@ sufficient condition rather than a general convexity test. ConvexEulerTwist
 instead carries an explicit geometric convexity certificate for the actual
 bundle represented by the supplied K-class.
 """
-function _complete_intersection_data(data::_GWData{DT,R}, E) where {DT,R}
+function _complete_intersection_data(data::_GWData, E)
   E === nothing &&
     return (dimension(data.variety), anticanonical_degrees(data.variety), nothing)
   certified = E isa ConvexEulerTwist
@@ -53,7 +53,7 @@ function _complete_intersection_data(data::_GWData{DT,R}, E) where {DT,R}
   dim = dimension(data.variety) - rank(E)
   dim >= 0 ||
     throw(ArgumentError("the defining bundle has rank greater than the ambient dimension"))
-  weights = _bundle_weights(DT, E)
+  weights = _bundle_weights(dynkin_type(data.variety), E)
   any(iszero, weights) && throw(
     ArgumentError(
       "a defining bundle with a zero torus weight requires fiber-equivariant regularization"
@@ -61,7 +61,7 @@ function _complete_intersection_data(data::_GWData{DT,R}, E) where {DT,R}
   )
   if !certified
     for (q, root_index) in enumerate(data.nonparabolic_indices), λ in weights
-      degree_on_curve = _root_coroot_pairing(λ, data.positive_coroots[root_index])
+      degree_on_curve = coroot_pairing(λ, data.positive_coroots[root_index])
       degree_on_curve >= 0 || throw(
         ArgumentError(
           "the Euler-twist weight condition fails: pairing $degree_on_curve on invariant curve $q"
@@ -71,15 +71,6 @@ function _complete_intersection_data(data::_GWData{DT,R}, E) where {DT,R}
   end
   c = Base.Checked.checked_sub.(anticanonical_degrees(data.variety), picard_degrees(det(E)))
   (dim, c, weights)
-end
-
-"""Evaluate a root or weight against a coroot using fundamental-weight coordinates."""
-_root_coroot_pairing(root::RootSpaceElem, coroot::RootSpaceElem) =
-  _root_coroot_pairing(WeightLatticeElem(root), coroot)
-
-function _root_coroot_pairing(weight::WeightLatticeElem, coroot::RootSpaceElem)
-  λ = coefficients(weight)
-  sum(λ[i] * coefficients(coroot)[i] for i in eachindex(λ))
 end
 
 """
@@ -94,8 +85,8 @@ function _bundle_weights(E::CompletelyReducibleBundle)
 end
 
 """Specialize the weight buffer on the runtime ambient Dynkin type."""
-function _bundle_weights(::Type{DT}, E::CompletelyReducibleBundle) where {DT<:DynkinType}
-  result = WeightLatticeElem{DT,rank(DT)}[]
+function _bundle_weights(DT::DynkinType, E::CompletelyReducibleBundle)
+  result = WeightLatticeElem[]
   sizehint!(result, rank(E))
   for component in components(E)
     append!(result, _component_weights(component))
