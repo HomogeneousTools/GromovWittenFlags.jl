@@ -21,4 +21,4 @@ rev = "runtime-dynkin-types"
 
 [sources.Semisimple]
 url = "https://github.com/HomogeneousTools/Semisimple.jl.git"
-rev = "runtime-dynkin-types"
+rev = "2.0.0-rc.1"

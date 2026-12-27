@@ -16,7 +16,7 @@ Semisimple = "c99f5fee-6cdb-4bf1-806f-d7690e6ee6f7"
 
 [sources]
 PartialFlagVarieties = {url = "https://github.com/HomogeneousTools/PartialFlagVarieties.jl.git", rev = "runtime-dynkin-types"}
-Semisimple = {url = "https://github.com/HomogeneousTools/Semisimple.jl.git", rev = "runtime-dynkin-types"}
+Semisimple = {url = "https://github.com/HomogeneousTools/Semisimple.jl.git", rev = "2.0.0-rc.1"}
 
 [compat]
 Distributed = "1.11"
